@@ -1,0 +1,84 @@
+name: Build StreamForge (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Verify build inputs
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "StreamForge.ps1")) {
+            throw "StreamForge.ps1 is missing from the repository root."
+          }
+
+      - name: Install PS2EXE
+        shell: pwsh
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module ps2exe -Scope CurrentUser -Force
+
+      - name: Build Windows executable
+        shell: pwsh
+        run: |
+          $params = @{
+            inputFile = "StreamForge.ps1"
+            outputFile = "dist/StreamForge.exe"
+            noConsole = $true
+            title = "StreamForge"
+            version = "1.0.0.0"
+            requireAdmin = $false
+          }
+          New-Item -ItemType Directory -Path "dist" -Force | Out-Null
+          if (Test-Path "StreamForge.ico") {
+            $params.iconFile = "StreamForge.ico"
+          }
+          Invoke-PS2EXE @params
+
+      - name: Assemble PowerShell and EXE packages
+        shell: pwsh
+        run: |
+          $common = @(
+            "StreamForge_Tampermonkey.user.js",
+            "StreamForge_logo.png",
+            "StreamForge.png",
+            "StreamForge.ico",
+            "OLVASSEL.txt",
+            "README.md",
+            "LICENSE",
+            "CHANGELOG.md"
+          )
+          $exeDir = "dist/StreamForge-Windows-x64"
+          $psDir = "dist/StreamForge-PowerShell"
+          New-Item -ItemType Directory -Path $exeDir,$psDir -Force | Out-Null
+          Copy-Item "dist/StreamForge.exe" $exeDir
+          Copy-Item "StreamForge.ps1" $psDir
+          foreach ($file in $common) {
+            if (Test-Path $file) {
+              Copy-Item $file $exeDir
+              Copy-Item $file $psDir
+            }
+          }
+          Compress-Archive -Path "$exeDir/*" -DestinationPath "dist/StreamForge-1.0.0-Windows-x64.zip" -Force
+          Compress-Archive -Path "$psDir/*" -DestinationPath "dist/StreamForge-1.0.0-PowerShell.zip" -Force
+
+      - name: Upload build packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: StreamForge-1.0.0-builds
+          path: |
+            dist/StreamForge-1.0.0-Windows-x64.zip
+            dist/StreamForge-1.0.0-PowerShell.zip
+          if-no-files-found: error
+          retention-days: 30
