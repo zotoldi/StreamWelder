@@ -101,7 +101,8 @@ $script:Translations = @{
  'Eredmény' = 'Result'
  'Fájlnév' = 'File name'
  'Idő' = 'Duration'
- 'Szálak' = 'Threads' ' | Sebesség: ' = ' | Speed: '
+ 'Szálak' = 'Threads'
+ ' | Sebesség: ' = ' | Speed: '
  ' | Hátra: ' = ' | ETA: '
  ' | Átlag: ' = ' | Avg: '
  'N/A' = 'N/A'
@@ -200,7 +201,8 @@ $script:Translations = @{
  'A böngészőből érkező link már szerepel a sorban vagy fut.' = 'The link received from the browser is already queued or running.'
  'Automatikusan átvett M3U8-linkek: ' = 'M3U8 links received automatically: '
  'Duplicate M3U8 skipped: ' = 'Duplicate M3U8 skipped: '
- 'Automatically received from browser: ' = 'Received automatically from browser: ' 'Automatic handoff error: ' = 'Automatic capture error: '
+ 'Automatically received from browser: ' = 'Received automatically from browser: '
+ 'Automatic handoff error: ' = 'Automatic capture error: '
  'A teljes sor feldolgozása befejeződött.' = 'The entire queue has finished.'
  'Programhiba: ' = 'Application error: '
  'Még fut letöltés. Biztosan bezárod?' = 'A download is still running. Are you sure you want to exit?'
@@ -497,7 +499,8 @@ function Refresh-View {
   [void]$script:ListJobs.Add($j)
  }
  for($ci=$script:CompletedJobs.Count-1;$ci -ge 0;$ci--){
-  $doneJob=$script:CompletedJobs[$ci]  if($doneJob.State -eq 'Completed'){$stateLabel='KÉSZ'}else{$stateLabel='HIBA'}
+  $doneJob=$script:CompletedJobs[$ci]
+  if($doneJob.State -eq 'Completed'){$stateLabel='KÉSZ'}else{$stateLabel='HIBA'}
   [void]$list.Items.Add((T $stateLabel) + " | $($doneJob.Name) | $($doneJob.ProgressText)")
   [void]$script:ListJobs.Add($doneJob)
  }
@@ -596,7 +599,8 @@ function Get-SafeVideoName($Source,$Job){
  if([string]::IsNullOrWhiteSpace($candidate) -or $candidate -match '^(video|hls|index|master|playlist|manifest|media|chunklist)$'){
   $candidate='m3u8_'+(Get-Date -Format 'yyyyMMdd_HHmmss_fff')
  }
- $candidate=[regex]::Replace($candidate,'[<>:"/\\|?*\x00-\x1F]','_') $candidate=$candidate.Trim().TrimEnd('.')
+ $candidate=[regex]::Replace($candidate,'[<>:"/\\|?*\x00-\x1F]','_')
+$candidate=$candidate.Trim().TrimEnd('.')
  if($candidate.Length -gt 140){$candidate=$candidate.Substring(0,140).Trim()}
  if([string]::IsNullOrWhiteSpace($candidate)){$candidate='m3u8_'+(Get-Date -Format 'yyyyMMdd_HHmmss_fff')}
  return $candidate
