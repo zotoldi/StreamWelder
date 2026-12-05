@@ -1,0 +1,59 @@
+# StreamWelder 1.0.0
+
+A StreamWelder egy Windows PowerShell-alapú M3U8-letöltéskezelő Tampermonkey-integrációval.
+
+## Funkciók
+
+- M3U8-hivatkozások fogadása a Tampermonkey userscriptből
+- Közvetlen M3U8-linkek kézi hozzáadása
+- Több letöltési feladat kezelése és sorba rendezése
+- Állítható letöltési szálak és párhuzamos feladatok
+- Letöltési sebesség és hátralévő idő kijelzése
+- Letöltési előzmények, hibainformációk
+- Beállítások és megszakított feladatok megőrzése
+- Magyar és angol felület
+
+## Követelmények
+
+- Windows 10/11
+- Windows PowerShell 5.1
+- Opera/Chromium-alapú böngésző Tampermonkey kiegészítővel
+- N_m3u8DL-RE Windows x64 kiadás
+
+## A letöltőmotor beszerzése
+
+A StreamWelder nem tartalmazza az N_m3u8DL-RE futtatható fájlt. Külön projekt, saját licenccel és kiadásokkal.
+
+1. Nyisd meg az [N_m3u8DL-RE hivatalos Releases oldalát](https://github.com/nilaoda/N_m3u8DL-RE/releases).
+2. Válaszd ki a Windows x64 csomagot.
+3. Csomagold ki az `N_m3u8DL-RE.exe` fájlt.
+4. Másold a `StreamWelder.ps1` mellé, a StreamWelder mappájába.
+
+A StreamWelder jelenleg a `N_m3u8DL-RE.exe` fájlt a saját mappájában keresi. A motor verzióját nem frissíti automatikusan; új motorverzióra váltás előtt kompatibilitási teszt szükséges.
+
+Az N_m3u8DL-RE különálló projekt. Licencét, kiadásait és használati feltételeit a [hivatalos repositoryban](https://github.com/nilaoda/N_m3u8DL-RE) ellenőrizd.
+
+## Telepítés
+
+1. Töltsd le és csomagold ki a StreamWelder kiadást egy tetszőleges mappába.
+2. Szerezd be az N_m3u8DL-RE motort a fenti útmutató szerint.
+3. Másold az `N_m3u8DL-RE.exe` fájlt a StreamWelder mappájába.
+4. Telepítsd a `StreamWelder_Watcher.user.js` userscriptet a Tampermonkeybe.
+5. Indítsd el a `StreamWelder_Launch.bat` fájlt.
+
+A program beállításait, előzményeit és megszakított feladatait a saját mappájában tárolja.
+
+## Fontos korlátozások
+
+- A StreamWelder hagyományos, hozzáférhető M3U8 streamek kezelésére készült.
+- DRM-védelemmel vagy más hozzáférés-korlátozással védett tartalmak letöltését nem biztosítja.
+- Egyes weboldalak nem teszik elérhetővé a figyelő számára az M3U8-hivatkozást.
+- Csak olyan tartalmat tölts le, amelyhez jogosult vagy hozzáférni és amelynek letöltését a vonatkozó szabályok megengedik.
+
+## Frissítések
+
+A 1.0.0 kiadásban a beépített automatikus frissítő még nem érhető el. A későbbi kiadások frissítési rendszerét külön fejlesztjük és teszteljük.
+
+## Hibajelzés
+
+Hiba vagy fejlesztési javaslat esetén nyiss egy GitHub Issue-t a StreamWelder repositoryban.

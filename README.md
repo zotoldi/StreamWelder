@@ -1,58 +1,59 @@
-# StreamWelder
+# StreamWelder 1.0.0
 
-**StreamWelder 1.0.0** is a Windows PowerShell-based M3U8 download manager with a Tampermonkey browser watcher.
+StreamWelder is a Windows PowerShell-based M3U8 download manager with Tampermonkey integration.
 
 ## Features
 
-- Detect M3U8 URLs in supported browser pages with the Tampermonkey Watcher
-- Send a selected M3U8 URL to the desktop application
-- Add direct M3U8 links manually
-- Queue, reorder, and manage download tasks
-- Configure threads per video and parallel downloads
-- Monitor download progress, current speed, average speed, and estimated time remaining
-- Browse download history and categorized error details
-- Save application settings and recover information about interrupted tasks
-- English and Hungarian interface
+- Receives M3U8 URLs from the Tampermonkey userscript
+- Manually add direct M3U8 links
+- Manage and reorder multiple download tasks
+- Configurable download threads and parallel tasks
+- Download speed and estimated time remaining
+- Download history and error information
+- Persistent settings and interrupted-task recovery
+- Hungarian and English user interface
 
 ## Requirements
 
-- Windows 10 or Windows 11
+- Windows 10/11
 - Windows PowerShell 5.1
-- Opera or another supported Chromium-based browser
-- Tampermonkey browser extension
+- Opera or another Chromium-based browser with the Tampermonkey extension
 - N_m3u8DL-RE for Windows x64
 
-## Download engine
+## Obtaining the download engine
 
-StreamWelder does **not** include the N_m3u8DL-RE executable.
+StreamWelder does not include the N_m3u8DL-RE executable. It is a separate project with its own license and releases.
 
-1. Visit the [official N_m3u8DL-RE releases page](https://github.com/nilaoda/N_m3u8DL-RE/releases).
-2. Download and extract the Windows x64 release.
-3. Copy `N_m3u8DL-RE.exe` into the StreamWelder application folder, next to `StreamWelder.ps1`.
+1. Open the [official N_m3u8DL-RE Releases page](https://github.com/nilaoda/N_m3u8DL-RE/releases).
+2. Select the Windows x64 package.
+3. Extract `N_m3u8DL-RE.exe`.
+4. Copy it into the StreamWelder folder, next to `StreamWelder.ps1`.
 
-N_m3u8DL-RE is a separate project with its own license and release cycle. StreamWelder does not automatically update the download engine. Check the upstream project for its terms and documentation.
+StreamWelder currently looks for `N_m3u8DL-RE.exe` in its own folder. The download engine is not updated automatically; compatibility should be tested before switching to a newer engine version.
+
+N_m3u8DL-RE is a separate project. Check its [official repository](https://github.com/nilaoda/N_m3u8DL-RE) for its license, releases, and terms of use.
 
 ## Installation
 
-1. Download and extract the StreamWelder package.
-2. Place `N_m3u8DL-RE.exe` in the same folder as `StreamWelder.ps1`.
-3. Install `StreamWelder_Watcher.user.js` in Tampermonkey.
-4. Launch the application with `StreamWelder_Launch.bat`.
+1. Download and extract the StreamWelder release to a folder of your choice.
+2. Obtain the N_m3u8DL-RE engine by following the instructions above.
+3. Copy `N_m3u8DL-RE.exe` into the StreamWelder folder.
+4. Install `StreamWelder_Watcher.user.js` in Tampermonkey.
+5. Launch the application using `StreamWelder_Launch.bat`.
 
-The application stores its settings and download history in its application folder.
+The application stores its settings, download history, and interrupted-task information in its own folder.
 
-## Limitations
+## Important limitations
 
-- StreamWelder is intended for standard M3U8 streams that are accessible to the user.
-- It does not bypass DRM, authentication, paywalls, or other access restrictions.
-- Some websites may not expose an M3U8 URL in a way the Watcher can detect.
-- Expiring URLs, cookies, authentication, and special request headers may affect whether a stream can be downloaded.
-- Only download content you are authorized to access and save.
+- StreamWelder is designed to handle standard, accessible M3U8 streams.
+- It does not support downloading DRM-protected content or content protected by other access restrictions.
+- Some websites do not expose their M3U8 URLs to the watcher.
+- Only download content that you are authorized to access and download under the applicable rules.
 
 ## Updates
 
-Version 1.0.0 does not include an in-app automatic updater. Future releases will be published through this GitHub repository.
+The built-in automatic updater is not available in version 1.0.0. An update system for future releases will be developed and tested separately.
 
-## Support
+## Reporting issues
 
-Please report bugs and request features through [GitHub Issues](https://github.com/zotoldi/StreamForge/issues).
+For bug reports or feature suggestions, open a GitHub Issue in the StreamWelder repository.

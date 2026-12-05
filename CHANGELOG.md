@@ -1,17 +1,25 @@
 # Changelog
 
-All notable changes to StreamWelder are documented here.
+## 1.0.0
 
-## [1.0.0] - Initial public release
+- Első nyilvános kiadás.
+- Alapja a felhasználó által tesztelt StreamWelder 2.2.1.2.
+- A letöltőmotor külön telepítendő az N_m3u8DL-RE hivatalos Releases oldaláról.
+- Az automatikus frissítő még nem része ennek a kiadásnak.
 
-- First public release under the StreamWelder name.
-- Windows PowerShell 5.1 desktop application with a Windows Forms interface.
-- Tampermonkey M3U8 Watcher integration.
-- Direct M3U8 URL entry and download queue management.
-- Configurable per-video threads and parallel downloads.
-- Download progress, speed information, and estimated time remaining.
-- Download history, categorized error details, and interrupted-task recovery.
-- English and Hungarian interface.
-- User-tested on the target Windows setup.
-- N_m3u8DL-RE is a separate dependency and is not bundled.
-- In-app automatic updating is not included.
+## Branding update – StreamWelder
+
+- A korábbi StreamForge 1.0.0 forráscsomag átnevezése StreamWelder névre.
+- Új StreamWelder embléma és alkalmazásikon.
+- A korábbi beállításfájl-nevek megmaradtak a meglévő telepítések kompatibilitása érdekében.
+
+## Tampermonkey Watcher
+
+- A userscript neve StreamWelder – M3U8 Watcher lett.
+- A felhasználói felület és az üzenetek angol nyelvűek.
+- A script fájlneve: StreamWelder_Watcher.user.js.
+
+## English launcher
+
+- Renamed the batch launcher to `StreamWelder_Launch.bat`.
+- Launcher behavior is unchanged; only the filename is now English.
