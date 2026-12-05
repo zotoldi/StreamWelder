@@ -19,8 +19,15 @@ jobs:
       - name: Verify build inputs
         shell: pwsh
         run: |
-          if (-not (Test-Path "StreamWelder.ps1")) {
-            throw "StreamWelder.ps1 is missing from the repository root."
+          $required = @(
+            "StreamWelder.ps1",
+            "StreamWelder_Watcher.user.js",
+            "StreamWelder_Launch.bat"
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path $file)) {
+              throw "Required build input is missing: $file"
+            }
           }
 
       - name: Install PS2EXE
@@ -32,6 +39,7 @@ jobs:
       - name: Build Windows executable
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Path "dist" -Force | Out-Null
           $params = @{
             inputFile = "StreamWelder.ps1"
             outputFile = "dist/StreamWelder.exe"
@@ -40,7 +48,6 @@ jobs:
             version = "1.0.0.0"
             requireAdmin = $false
           }
-          New-Item -ItemType Directory -Path "dist" -Force | Out-Null
           if (Test-Path "StreamWelder.ico") {
             $params.iconFile = "StreamWelder.ico"
           }
@@ -50,7 +57,8 @@ jobs:
         shell: pwsh
         run: |
           $common = @(
-            "StreamWelder_Tampermonkey.user.js",
+            "StreamWelder_Watcher.user.js",
+            "StreamWelder_Launch.bat",
             "StreamWelder_logo.png",
             "StreamWelder.png",
             "StreamWelder.ico",
@@ -62,14 +70,17 @@ jobs:
           $exeDir = "dist/StreamWelder-Windows-x64"
           $psDir = "dist/StreamWelder-PowerShell"
           New-Item -ItemType Directory -Path $exeDir,$psDir -Force | Out-Null
+
           Copy-Item "dist/StreamWelder.exe" $exeDir
           Copy-Item "StreamWelder.ps1" $psDir
+
           foreach ($file in $common) {
             if (Test-Path $file) {
               Copy-Item $file $exeDir
               Copy-Item $file $psDir
             }
           }
+
           Compress-Archive -Path "$exeDir/*" -DestinationPath "dist/StreamWelder-1.0.0-Windows-x64.zip" -Force
           Compress-Archive -Path "$psDir/*" -DestinationPath "dist/StreamWelder-1.0.0-PowerShell.zip" -Force
 
