@@ -10,7 +10,16 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
-$AppDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+# Resolve the application folder for both a normal .ps1 run and a PS2EXE build.
+# In a no-console EXE, MyInvocation.MyCommand.Path can be null.
+$AppPath = $MyInvocation.MyCommand.Path
+if ([string]::IsNullOrWhiteSpace([string]$AppPath)) {
+    $AppPath = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+}
+if ([string]::IsNullOrWhiteSpace([string]$AppPath)) {
+    throw "Unable to determine the StreamWelder application path."
+}
+$AppDir = Split-Path -Parent $AppPath
 $Downloader = Join-Path $AppDir "N_m3u8DL-RE.exe"
 $DefaultVideoDir = Join-Path $env:USERPROFILE "Videos"
 $SettingsFile = Join-Path $AppDir "StreamForge.settings.json"
