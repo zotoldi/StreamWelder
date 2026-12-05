@@ -14,7 +14,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Verify build inputs
         shell: pwsh
@@ -85,7 +85,7 @@ jobs:
           Compress-Archive -Path "$psDir/*" -DestinationPath "dist/StreamWelder-1.0.0-PowerShell.zip" -Force
 
       - name: Upload build packages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: StreamWelder-1.0.0-builds
           path: |
