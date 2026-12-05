@@ -1,4 +1,4 @@
-name: Build StreamForge (Windows)
+name: Build StreamWelder (Windows)
 
 on:
   workflow_dispatch:
@@ -19,8 +19,8 @@ jobs:
       - name: Verify build inputs
         shell: pwsh
         run: |
-          if (-not (Test-Path "StreamForge.ps1")) {
-            throw "StreamForge.ps1 is missing from the repository root."
+          if (-not (Test-Path "StreamWelder.ps1")) {
+            throw "StreamWelder.ps1 is missing from the repository root."
           }
 
       - name: Install PS2EXE
@@ -33,16 +33,16 @@ jobs:
         shell: pwsh
         run: |
           $params = @{
-            inputFile = "StreamForge.ps1"
-            outputFile = "dist/StreamForge.exe"
+            inputFile = "StreamWelder.ps1"
+            outputFile = "dist/StreamWelder.exe"
             noConsole = $true
-            title = "StreamForge"
+            title = "StreamWelder"
             version = "1.0.0.0"
             requireAdmin = $false
           }
           New-Item -ItemType Directory -Path "dist" -Force | Out-Null
-          if (Test-Path "StreamForge.ico") {
-            $params.iconFile = "StreamForge.ico"
+          if (Test-Path "StreamWelder.ico") {
+            $params.iconFile = "StreamWelder.ico"
           }
           Invoke-PS2EXE @params
 
@@ -50,36 +50,36 @@ jobs:
         shell: pwsh
         run: |
           $common = @(
-            "StreamForge_Tampermonkey.user.js",
-            "StreamForge_logo.png",
-            "StreamForge.png",
-            "StreamForge.ico",
+            "StreamWelder_Tampermonkey.user.js",
+            "StreamWelder_logo.png",
+            "StreamWelder.png",
+            "StreamWelder.ico",
             "OLVASSEL.txt",
             "README.md",
             "LICENSE",
             "CHANGELOG.md"
           )
-          $exeDir = "dist/StreamForge-Windows-x64"
-          $psDir = "dist/StreamForge-PowerShell"
+          $exeDir = "dist/StreamWelder-Windows-x64"
+          $psDir = "dist/StreamWelder-PowerShell"
           New-Item -ItemType Directory -Path $exeDir,$psDir -Force | Out-Null
-          Copy-Item "dist/StreamForge.exe" $exeDir
-          Copy-Item "StreamForge.ps1" $psDir
+          Copy-Item "dist/StreamWelder.exe" $exeDir
+          Copy-Item "StreamWelder.ps1" $psDir
           foreach ($file in $common) {
             if (Test-Path $file) {
               Copy-Item $file $exeDir
               Copy-Item $file $psDir
             }
           }
-          Compress-Archive -Path "$exeDir/*" -DestinationPath "dist/StreamForge-1.0.0-Windows-x64.zip" -Force
-          Compress-Archive -Path "$psDir/*" -DestinationPath "dist/StreamForge-1.0.0-PowerShell.zip" -Force
+          Compress-Archive -Path "$exeDir/*" -DestinationPath "dist/StreamWelder-1.0.0-Windows-x64.zip" -Force
+          Compress-Archive -Path "$psDir/*" -DestinationPath "dist/StreamWelder-1.0.0-PowerShell.zip" -Force
 
       - name: Upload build packages
         uses: actions/upload-artifact@v4
         with:
-          name: StreamForge-1.0.0-builds
+          name: StreamWelder-1.0.0-builds
           path: |
-            dist/StreamForge-1.0.0-Windows-x64.zip
-            dist/StreamForge-1.0.0-PowerShell.zip
+            dist/StreamWelder-1.0.0-Windows-x64.zip
+            dist/StreamWelder-1.0.0-PowerShell.zip
           if-no-files-found: error
           retention-days: 30
 
@@ -88,6 +88,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/StreamForge-1.0.0-Windows-x64.zip
-            dist/StreamForge-1.0.0-PowerShell.zip
+            dist/StreamWelder-1.0.0-Windows-x64.zip
+            dist/StreamWelder-1.0.0-PowerShell.zip
           generate_release_notes: true
