@@ -189,7 +189,7 @@ internal sealed class MainForm : Form
         autoStart.ForeColor = Color.FromArgb(220, 205, 240);
         autoStart.BackColor = WindowColor;
         autoStart.FlatStyle = FlatStyle.Flat;
-        autoStart.CheckedChanged += (_, _) => { settings.AutoStart = autoStart.Checked; SaveSettings(); };
+        autoStart.CheckedChanged += (_, _) => { settings.AutoStart = autoStart.Checked; SaveSettings(); if (autoStart.Checked) StartQueue(); };
         Controls.Add(autoStart);
     }
 
