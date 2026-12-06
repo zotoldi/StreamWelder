@@ -290,7 +290,7 @@ internal sealed class MainForm : Form
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
-        if (queue.Concat(active).Any(x => string.Equals(x.Url, value, StringComparison.Ordinal)))
+        if (queue.Concat(active).Concat(completed).Any(x => string.Equals(x.Url, value, StringComparison.Ordinal)))
         {
             // Automatic browser handoff stays silent. Only an explicit manual add
             // follows the user's duplicate-handling preference.
