@@ -66,16 +66,11 @@ internal static class DownloadEngine
         }
 
         var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
-        if (item.Type == "M3U8")
-        {
-            process.OutputDataReceived += (_, e) => AppendLog(item.LogPath!, e.Data);
-            process.ErrorDataReceived += (_, e) => AppendLog(item.LogPath!, e.Data);
-        }
         if (!process.Start()) throw new InvalidOperationException("The download process could not be started.");
         if (item.Type == "M3U8")
         {
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
+            _ = CaptureConsoleOutputAsync(process.StandardOutput, item.LogPath!);
+            _ = CaptureConsoleOutputAsync(process.StandardError, item.LogPath!);
         }
         item.Process = process;
         item.State = "Downloading";
@@ -131,9 +126,40 @@ internal static class DownloadEngine
         info.ArgumentList.Add($"{name}: {value}");
     }
 
-    private static void AppendLog(string path, string? line)
+    // N_m3u8DL-RE refreshes its console progress using carriage returns.
+    // Read raw characters so both CR- and LF-terminated updates reach the progress parser.
+    private static async Task CaptureConsoleOutputAsync(StreamReader reader, string path)
     {
-        if (line is null) return;
-        try { File.AppendAllText(path, line + Environment.NewLine); } catch { }
+        var buffer = new char[1024];
+        var line = new System.Text.StringBuilder();
+        try
+        {
+            while (true)
+            {
+                var count = await reader.ReadAsync(buffer.AsMemory(0, buffer.Length));
+                if (count == 0) break;
+
+                for (var i = 0; i < count; i++)
+                {
+                    var ch = buffer[i];
+                    if (ch is '\r' or '\n')
+                    {
+                        if (line.Length > 0)
+                        {
+                            await File.AppendAllTextAsync(path, line.ToString() + Environment.NewLine);
+                            line.Clear();
+                        }
+                    }
+                    else
+                    {
+                        line.Append(ch);
+                    }
+                }
+            }
+
+            if (line.Length > 0)
+                await File.AppendAllTextAsync(path, line.ToString() + Environment.NewLine);
+        }
+        catch { }
     }
 }
