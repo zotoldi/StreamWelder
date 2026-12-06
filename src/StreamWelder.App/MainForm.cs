@@ -265,19 +265,38 @@ internal sealed class MainForm : Form
         Controls.Add(logBox);
     }
 
-    private void AddUrl(string input)
+    private void AddUrl(string input, string title = "", string referer = "", string origin = "", string userAgent = "")
     {
         var value = input.Trim();
-        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
-            uri.Scheme is not ("http" or "https") ||
-            !Regex.IsMatch(uri.AbsolutePath, @"\.(m3u8|mp4|webm)$", RegexOptions.IgnoreCase))
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") ||
+            !(Regex.IsMatch(uri.AbsolutePath, @"\\.(m3u8|mp4|webm)$", RegexOptions.IgnoreCase) ||
+              (uri.Host.EndsWith(".videa.hu", StringComparison.OrdinalIgnoreCase) && uri.AbsolutePath.StartsWith("/static/", StringComparison.OrdinalIgnoreCase))))
         {
             MessageBox.Show("Please enter a valid HTTP(S) video URL ending in .m3u8, .mp4, or .webm.", "Invalid video URL",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
-        AddUrl(value, "", "", "", "");
+        if (queue.Concat(active).Any(x => string.Equals(x.Url, value, StringComparison.Ordinal)))
+        {
+            MessageBox.Show("This link is already queued or running.", "Duplicate download",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
 
+        var leaf = Uri.UnescapeDataString(Path.GetFileName(uri.AbsolutePath));
+        var name = Path.GetFileNameWithoutExtension(leaf);
+        if (string.IsNullOrWhiteSpace(name) || Regex.IsMatch(name, @"^(index|master|playlist|manifest|media|chunklist|video|hls)$", RegexOptions.IgnoreCase))
+            name = $"video_{DateTime.Now:yyyyMMdd_HHmmss_fff}";
+        name = DownloadEngine.SafeName(string.IsNullOrWhiteSpace(title) ? name : title, $"video_{DateTime.Now:yyyyMMdd_HHmmss_fff}");
+        var type = uri.Host.EndsWith(".videa.hu", StringComparison.OrdinalIgnoreCase) && uri.AbsolutePath.StartsWith("/static/", StringComparison.OrdinalIgnoreCase) ? "WEBM" :
+            uri.AbsolutePath.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) ? "MP4" :
+            uri.AbsolutePath.EndsWith(".webm", StringComparison.OrdinalIgnoreCase) ? "WEBM" : "M3U8";
+        queue.Add(new DownloadItem { Url = value, Name = name, Title = title, Type = type, Threads = int.Parse(threads.SelectedItem?.ToString() ?? "20"), Referer = referer, Origin = origin, UserAgent = userAgent });
+        urlBox.Clear();
+        RefreshQueue();
+        status.Text = $"Added {type} to queue: {name}";
+        logBox.AppendText($"Added {type}: {name}\\r\\n");
+        if (autoStart.Checked) StartQueue();
     }
 
     private void MoveSelected(int direction)
@@ -561,7 +580,7 @@ internal sealed class MainForm : Form
                     try
                     {
                         var request = context.Request;
-                        if (request.HttpMethod == "POST" && request.Url?.AbsolutePath is "/m3u8" or "/video" &&
+                        if (request.HttpMethod == "POST" && (request.Url?.AbsolutePath is "/m3u8" or "/video") &&
                             request.Headers["X-StreamWelder-Key"] == BridgeSecret)
                         {
                             using var reader = new StreamReader(request.InputStream, request.ContentEncoding);
