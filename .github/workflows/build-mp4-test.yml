@@ -30,6 +30,11 @@ jobs:
           }
           Write-Host "PowerShell syntax OK; UTF-8 BOM preserved."
 
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
       - name: Install PS2EXE
         shell: pwsh
         run: |
