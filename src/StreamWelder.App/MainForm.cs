@@ -83,6 +83,7 @@ internal sealed class MainForm : Form
         AddQueue();
         AddActions();
         AddStatusArea();
+        CleanupStaleProgramArtifacts();
         LoadSettingsIntoControls();
         threads.SelectedIndexChanged += (_, _) => SaveSettings();
         parallel.ValueChanged += (_, _) => SaveSettings();
@@ -478,6 +479,7 @@ internal sealed class MainForm : Form
             }
             catch (Exception ex)
             {
+                DownloadEngine.CleanupInterruptedArtifacts(item, settings.SaveDir);
                 item.State = "Failed";
                 item.ProgressText = ex.Message;
                 item.FailureDetails = ex.ToString();
@@ -667,6 +669,25 @@ internal sealed class MainForm : Form
             File.AppendAllText(path, line + "\r\n", Encoding.UTF8);
         }
         catch (Exception ex) { logBox.AppendText($"History save failed: {ex.Message}\r\n"); }
+    }
+
+    private void CleanupStaleProgramArtifacts()
+    {
+        try
+        {
+            var interruptedMarker = Path.Combine(appDir, "StreamWelder.interrupted.json");
+            if (File.Exists(interruptedMarker))
+            {
+                logBox.AppendText("A previous session ended during a download. Cleaning leftover temporary files.\r\n");
+                File.Delete(interruptedMarker);
+            }
+
+            foreach (var log in Directory.EnumerateFiles(appDir, "naplo_*.log", SearchOption.TopDirectoryOnly))
+            {
+                try { File.Delete(log); } catch { }
+            }
+        }
+        catch { }
     }
 
     private void OnFormClosing(object? sender, FormClosingEventArgs e)
