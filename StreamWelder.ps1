@@ -81,7 +81,7 @@ public static class StreamWelderLocalBridge {
         while(listener != null && listener.IsListening) {
             try {
                 var ctx = listener.GetContext();
-                if(ctx.Request.HttpMethod == "POST" && ctx.Request.Url.AbsolutePath == "/m3u8" &&
+                if(ctx.Request.HttpMethod == "POST" && (ctx.Request.Url.AbsolutePath == "/m3u8" || ctx.Request.Url.AbsolutePath == "/video") &&
                    ctx.Request.Headers["X-StreamWelder-Key"] == Secret) {
                     using(var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8, true)) {
                         Items.Enqueue(reader.ReadToEnd());
@@ -335,10 +335,11 @@ function Show-HistoryWindow {
   $cancel=New-Object Windows.Forms.Button;$cancel.Text=(T 'Mégse');$cancel.Location=[Drawing.Point]::new(184,82);$cancel.Size=[Drawing.Size]::new(90,34);$linkForm.Controls.Add($cancel)
   $ok.Add_Click({
    $fresh=$script:historyLinkInput.Text.Trim()
-   if($fresh -notmatch '^https?://.+\.m3u8(?:[?#].*)?$'){[Windows.Forms.MessageBox]::Show((T 'Érvényes HTTP(S) M3U8-linket illessz be.'),(T 'Hibás link'))|Out-Null;return}
+   if($fresh -notmatch '^https?://.+\.(?:m3u8|mp4)(?:[?#].*)?$'){[Windows.Forms.MessageBox]::Show((T 'Érvényes HTTP(S) M3U8-linket illessz be.'),(T 'Hibás link'))|Out-Null;return}
    if(Test-UrlAlreadyQueued $fresh){[Windows.Forms.MessageBox]::Show((T 'Ez a link már szerepel a sorban vagy fut.'),'Duplikált link')|Out-Null;return}
    $jobName=[string]$script:SelectedHistoryRow.Fajlnev
-   $job=[pscustomobject]@{Type='M3U8';Name=$jobName;Threads=[int]$threads.SelectedItem;Url=$fresh;Title=$jobName;Process=$null;Log=$null;LastLength=0;Started=$null;ProgressText=(T 'sorban');FailureCategory='';FailureHint='';State='Queued'}
+   $retryType=if($fresh -match '(?i)\.mp4(?:[?#].*)?$'){'MP4'}else{'M3U8'}
+   $job=[pscustomobject]@{Type=$retryType;Name=$jobName;Threads=[int]$threads.SelectedItem;Url=$fresh;Title=$jobName;Referer='';Process=$null;Log=$null;LastLength=0;Started=$null;ProgressText=(T 'sorban');FailureCategory='';FailureHint='';State='Queued'}
    [void]$script:Queue.Add($job);Refresh-View
    $status.Text=(T 'Előzményből új feladat hozzáadva friss linkkel: ')+$jobName
    Start-QueueIfAuto
@@ -500,7 +501,7 @@ function Refresh-View {
  }
  $list.BeginUpdate();$list.Items.Clear();$script:ListJobs.Clear()
  foreach($j in $script:Queue){
-  [void]$list.Items.Add((T "VÁRAKOZIK") + " | M3U8 | $($j.Name) | $($j.Threads) " + (T "szál"))
+  [void]$list.Items.Add((T "VÁRAKOZIK") + " | $($j.Type) | $($j.Name)" + $(if($j.Type -eq "M3U8"){" | $($j.Threads) "+(T "szál")}else{""}))
   [void]$script:ListJobs.Add($j)
  }
  foreach($j in $script:Active){
@@ -568,6 +569,7 @@ function Add-History($Job,[string]$Result,[double]$Seconds){
   MentesiMappa=$(if($null -ne $Job.PSObject.Properties['SaveDir']){[string]$Job.SaveDir}else{$script:VideoDir})
   HibaTipus=$(if($null -ne $Job.PSObject.Properties['FailureCategory']){[string]$Job.FailureCategory}else{''})
   HibaUzenet=$(if($null -ne $Job.PSObject.Properties['FailureHint']){[string]$Job.FailureHint}else{''})
+  Tipus=$(if($null -ne $Job.PSObject.Properties['Type']){[string]$Job.Type}else{'M3U8'})
  }
  try {
   if(Test-Path -LiteralPath $HistoryFile){
@@ -577,7 +579,7 @@ function Add-History($Job,[string]$Result,[double]$Seconds){
     [void]$all.Add([pscustomobject]@{
      Datum=$oldRow.Datum;Link=$oldRow.Link;Szalak=$oldRow.Szalak;Fajlnev=$oldRow.Fajlnev
      Masodperc=$oldRow.Masodperc;Eredmeny=$oldRow.Eredmeny;MentesiMappa=$oldRow.MentesiMappa
-     HibaTipus=$oldRow.HibaTipus;HibaUzenet=$oldRow.HibaUzenet
+     HibaTipus=$oldRow.HibaTipus;HibaUzenet=$oldRow.HibaUzenet;Tipus=$(if($null -ne $oldRow.PSObject.Properties['Tipus']){$oldRow.Tipus}else{'M3U8'})
     })
    }
    [void]$all.Add($row)
@@ -630,14 +632,28 @@ function Start-Download($Job,$Source){
  $Job.Name=Get-SafeVideoName $Source $Job
  $Job.SaveDir=$script:VideoDir
  if(-not (Test-Path -LiteralPath $Job.SaveDir -PathType Container)){New-Item -ItemType Directory -Path $Job.SaveDir -Force -ErrorAction Stop | Out-Null}
- $saveName=$Job.Name
- $cmd='"'+$Downloader+'" "'+$Job.Url.Replace('"','""')+'" --thread-count '+$Job.Threads+' --auto-select --save-dir "'+$Job.SaveDir+'" --save-name "'+$saveName+'" > "'+$Job.Log+'" 2>&1'
- $psi=New-Object Diagnostics.ProcessStartInfo;$psi.FileName=$env:ComSpec;$psi.Arguments='/d /s /c "'+$cmd+'"';$psi.WorkingDirectory=$AppDir;$psi.UseShellExecute=$false;$psi.CreateNoWindow=$true
+ if($Job.Type -eq 'MP4'){
+  $curl=Join-Path $env:SystemRoot 'System32\curl.exe'
+  if(-not (Test-Path -LiteralPath $curl)){throw 'Windows curl.exe was not found.'}
+  $target=Join-Path $Job.SaveDir ($Job.Name+'.mp4');$suffix=1
+  while(Test-Path -LiteralPath $target){$target=Join-Path $Job.SaveDir ($Job.Name+' ('+$suffix+').mp4');$suffix++}
+  $Job.OutputFile=$target
+  $argsList=New-Object 'System.Collections.Generic.List[string]'
+  foreach($arg in @('--location','--fail','--silent','--show-error','--retry','2','--output',$target,'--stderr',$Job.Log,'--user-agent','Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36')){[void]$argsList.Add($arg)}
+  if(-not [string]::IsNullOrWhiteSpace([string]$Source.referer)){[void]$argsList.Add('--referer');[void]$argsList.Add([string]$Source.referer)}
+  [void]$argsList.Add($Job.Url)
+  $quoted=@($argsList | ForEach-Object {'"'+([string]$_).Replace('"','\"')+'"'}) -join ' '
+  $psi=New-Object Diagnostics.ProcessStartInfo;$psi.FileName=$curl;$psi.Arguments=$quoted;$psi.WorkingDirectory=$AppDir;$psi.UseShellExecute=$false;$psi.CreateNoWindow=$true
+ } else {
+  $saveName=$Job.Name
+  $cmd='"'+$Downloader+'" "'+$Job.Url.Replace('"','""')+'" --thread-count '+$Job.Threads+' --auto-select --save-dir "'+$Job.SaveDir+'" --save-name "'+$saveName+'" > "'+$Job.Log+'" 2>&1'
+  $psi=New-Object Diagnostics.ProcessStartInfo;$psi.FileName=$env:ComSpec;$psi.Arguments='/d /s /c "'+$cmd+'"';$psi.WorkingDirectory=$AppDir;$psi.UseShellExecute=$false;$psi.CreateNoWindow=$true
+ }
  try {
   $proc=New-Object Diagnostics.Process;$proc.StartInfo=$psi
   if(-not $proc.Start()){throw (T 'A letöltőmotor nem indult el.')}
   $Job.Process=$proc;[void]$script:Active.Add($Job)
-  $logBox.AppendText("New M3U8 received: $($Job.Name)`r`nDownload started. Active downloads: $($script:Active.Count)`r`n")
+  $logBox.AppendText("New $($Job.Type) received: $($Job.Name)`r`nDownload started. Active downloads: $($script:Active.Count)`r`n")
  } catch {
   if($null -eq $Job.PSObject.Properties['FailureCategory']){$Job | Add-Member -MemberType NoteProperty -Name FailureCategory -Value ''}
   if($null -eq $Job.PSObject.Properties['FailureHint']){$Job | Add-Member -MemberType NoteProperty -Name FailureHint -Value ''}
@@ -680,6 +696,12 @@ function Update-JobSpeed($Job){
 }
 function Update-Download($Job){
   Update-JobSpeed $Job
+ if($Job.Type -eq 'MP4'){
+  $size=[int64]$Job.TotalObservedBytes
+  if($size -gt 0){$Job.ProgressText=(T 'Letöltés')+' | '+('{0:0.00} MB' -f ($size/1MB))+' | '+$Job.CurrentSpeed+' | '+(T 'Átlag: ') + $Job.AverageSpeed}
+  else{$Job.ProgressText=(T 'Letöltés')+' | '+$Job.CurrentSpeed}
+  return
+ }
  if(-not(Test-Path $Job.Log)){return};$fs=$null;$reader=$null
  try{
   $fs=[IO.File]::Open($Job.Log,'Open','Read',[IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
@@ -725,8 +747,8 @@ function Update-Download($Job){
 
 $addDirect.Add_Click({
  $u=$urlBox.Text.Trim()
- if($u -notmatch '^https?://.+\.m3u8(?:[?#].*)?$'){
-  [Windows.Forms.MessageBox]::Show((T 'Érvényes http:// vagy https:// címmel kezdődő .m3u8 linket illessz be.'),(T 'Hibás M3U8-link'))|Out-Null;return
+ if($u -notmatch '^https?://.+\.(?:m3u8|mp4)(?:[?#].*)?$'){
+  [Windows.Forms.MessageBox]::Show((T 'Érvényes HTTP(S) M3U8 vagy MP4 linket illessz be.'),(T 'Hibás videólink'))|Out-Null;return
  }
  try{$uri=[uri]$u;if(-not $uri.IsAbsoluteUri -or $uri.Scheme -notin @('http','https')){throw 'invalid'}}catch{
   [Windows.Forms.MessageBox]::Show((T 'A megadott M3U8-link nem érvényes URL.'),(T 'Hibás link'))|Out-Null;return
@@ -738,7 +760,8 @@ $addDirect.Add_Click({
  $leaf=[uri]::UnescapeDataString([IO.Path]::GetFileName($uri.AbsolutePath))
  $base=[IO.Path]::GetFileNameWithoutExtension($leaf)
  if([string]::IsNullOrWhiteSpace($base) -or $base -match '^(index|master|playlist|manifest|media|chunklist|video|hls)$'){$base='m3u8_'+(Get-Date -Format 'yyyyMMdd_HHmmss_fff')}
- $job=[pscustomobject]@{Type='M3U8';Name=$base;Threads=[int]$threads.SelectedItem;Url=$u;Title=$base;Process=$null;Log=$null;LastLength=0;Started=$null;ProgressText=(T 'sorban');FailureCategory='';FailureHint='';State='Queued'}
+ $type=if($u -match '(?i)\.mp4(?:[?#].*)?$'){'MP4'}else{'M3U8'}
+ $job=[pscustomobject]@{Type=$type;Name=$base;Threads=[int]$threads.SelectedItem;Url=$u;Title=$base;Referer='';Process=$null;Log=$null;LastLength=0;Started=$null;ProgressText=(T 'sorban');FailureCategory='';FailureHint='';State='Queued'}
  [void]$script:Queue.Add($job);$urlBox.Clear();Refresh-View;$status.Text=(T 'M3U8 hozzáadva: ')+$base;Start-QueueIfAuto
 })
 $moveUp.Add_Click({
@@ -773,6 +796,7 @@ $remove.Add_Click({
   if($confirm -ne [Windows.Forms.DialogResult]::Yes){return}
   try{if($job.Process -and -not $job.Process.HasExited){$job.Process.Kill();$job.Process.WaitForExit()}}catch{}
   try{if($job.Process){$job.Process.Dispose()}}catch{}
+  if($job.Type -eq 'MP4' -and $job.OutputFile -and (Test-Path -LiteralPath $job.OutputFile)){Remove-Item -LiteralPath $job.OutputFile -Force -ErrorAction SilentlyContinue}
   $script:Active.Remove($job)
   $script:Failed++
   $job.State='Failed';$job.ProgressText=(T 'Megszakítva')
@@ -811,7 +835,7 @@ $bridgeTimer.Add_Tick({
     $item=$payload | ConvertFrom-Json
     $u=[string]$item.url
     $title=[string]$item.title
-    if($u -match '^https?://.+\.m3u8(?:[?#].*)?$'){
+    if($u -match '^https?://.+\.(?:m3u8|mp4)(?:[?#].*)?$'){
      if(Test-UrlAlreadyQueued $u){
       $logBox.AppendText("Duplicate M3U8 skipped: $title`r`n")
       $status.Text=(T 'A böngészőből érkező link már szerepel a sorban vagy fut.')
@@ -824,9 +848,10 @@ $bridgeTimer.Add_Tick({
      $base=[IO.Path]::GetFileNameWithoutExtension($leaf)
      if([string]::IsNullOrWhiteSpace($safeTitle) -and $base -notmatch '^(index|master|playlist|manifest|media|chunklist|video|hls)$'){$safeTitle=$base}
      if([string]::IsNullOrWhiteSpace($safeTitle)){$safeTitle='m3u8_'+(Get-Date -Format 'yyyyMMdd_HHmmss_fff')}
-     $job=[pscustomobject]@{Type='M3U8';Name=$safeTitle;Threads=[int]$threads.SelectedItem;Url=$u;Title=$safeTitle;Process=$null;Log=$null;LastLength=0;Started=$null;ProgressText=(T 'sorban');FailureCategory='';FailureHint='';State='Queued'}
+     $type=if($u -match '(?i)\.mp4(?:[?#].*)?$'){'MP4'}else{'M3U8'}
+     $job=[pscustomobject]@{Type=$type;Name=$safeTitle;Threads=[int]$threads.SelectedItem;Url=$u;Title=$safeTitle;Referer=[string]$item.referer;Process=$null;Log=$null;LastLength=0;Started=$null;ProgressText=(T 'sorban');FailureCategory='';FailureHint='';State='Queued'}
      [void]$script:Queue.Add($job)
-     $logBox.AppendText("Automatically received from browser: $safeTitle`r`n")
+     $logBox.AppendText("Automatically received from browser ($type): $safeTitle`r`n")
      $status.Text=(T 'Automatikusan átvett M3U8-linkek: ')+$script:Queue.Count
      Refresh-View
       Start-QueueIfAuto
@@ -841,7 +866,7 @@ $bridgeTimer.Start()
 $timer=New-Object Windows.Forms.Timer;$timer.Interval=500
 $timer.Add_Tick({try{
  # Minden futó letöltés frissítése és lezárása
- for($i=$script:Active.Count-1;$i -ge 0;$i--){$j=$script:Active[$i];Update-Download $j;if($j.Process.HasExited){$code=$j.Process.ExitCode;$j.Process.Dispose();$sec=[math]::Round(((Get-Date)-$j.Started).TotalSeconds,1);if($code -eq 0){$script:Completed++;$j.State='Completed';$j.ProgressText=(T 'Befejeződött');Add-History $j 'Sikeres' $sec;$logBox.AppendText("Completed: $($j.Name)`r`n");if($j.Log -and (Test-Path $j.Log)){Remove-Item $j.Log -Force -ErrorAction SilentlyContinue} }else{$script:Failed++;$failure=Get-FailureInfo $j.Log $code;if($null -eq $j.PSObject.Properties['FailureCategory']){$j | Add-Member -MemberType NoteProperty -Name FailureCategory -Value ''};if($null -eq $j.PSObject.Properties['FailureHint']){$j | Add-Member -MemberType NoteProperty -Name FailureHint -Value ''};$j.State='Failed';$j.ProgressText=(T 'Sikertelen');$j.FailureCategory=$failure.Category;$j.FailureHint=$failure.Hint;Add-History $j ("Hiba – "+$failure.Category+" ("+$code+")") $sec;$logBox.AppendText("ERROR: $($j.Name)`r`nCategory: $($failure.Category)`r`nSuggested action: $($failure.Hint)`r`nExit code: $code`r`nDetailed log: $($j.Log)`r`n");if($failure.Details){$logBox.AppendText(($failure.Details -split "`n" | Select-Object -Last 12) -join "`r`n");$logBox.AppendText("`r`n")}};$script:Active.RemoveAt($i);[void]$script:CompletedJobs.Add($j);while($script:CompletedJobs.Count -gt 10){$script:CompletedJobs.RemoveAt(0)}}}
+ for($i=$script:Active.Count-1;$i -ge 0;$i--){$j=$script:Active[$i];Update-Download $j;if($j.Process.HasExited){$code=$j.Process.ExitCode;$j.Process.Dispose();$sec=[math]::Round(((Get-Date)-$j.Started).TotalSeconds,1);if($code -eq 0){$script:Completed++;$j.State='Completed';$j.ProgressText=(T 'Befejeződött');Add-History $j 'Sikeres' $sec;$logBox.AppendText("Completed: $($j.Name)`r`n");if($j.Log -and (Test-Path $j.Log)){Remove-Item $j.Log -Force -ErrorAction SilentlyContinue} }else{$script:Failed++;if($j.Type -eq 'MP4' -and $j.OutputFile -and (Test-Path -LiteralPath $j.OutputFile)){Remove-Item -LiteralPath $j.OutputFile -Force -ErrorAction SilentlyContinue};$failure=Get-FailureInfo $j.Log $code;if($null -eq $j.PSObject.Properties['FailureCategory']){$j | Add-Member -MemberType NoteProperty -Name FailureCategory -Value ''};if($null -eq $j.PSObject.Properties['FailureHint']){$j | Add-Member -MemberType NoteProperty -Name FailureHint -Value ''};$j.State='Failed';$j.ProgressText=(T 'Sikertelen');$j.FailureCategory=$failure.Category;$j.FailureHint=$failure.Hint;Add-History $j ("Hiba – "+$failure.Category+" ("+$code+")") $sec;$logBox.AppendText("ERROR: $($j.Name)`r`nCategory: $($failure.Category)`r`nSuggested action: $($failure.Hint)`r`nExit code: $code`r`nDetailed log: $($j.Log)`r`n");if($failure.Details){$logBox.AppendText(($failure.Details -split "`n" | Select-Object -Last 12) -join "`r`n");$logBox.AppendText("`r`n")}};$script:Active.RemoveAt($i);[void]$script:CompletedJobs.Add($j);while($script:CompletedJobs.Count -gt 10){$script:CompletedJobs.RemoveAt(0)}}}
  $limit=[int]$parallel.Value
  while($script:Active.Count -lt $limit -and $script:Queue.Count -gt 0){
    $next=$script:Queue[0];$script:Queue.RemoveAt(0)
