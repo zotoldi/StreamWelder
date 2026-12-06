@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0 – fejlesztői előzetes
+
+- Közvetlen MP4- és Videa WebM-letöltések a korábban tesztelt HLS/M3U8 támogatás mellett.
+- A Link Grabber húzással áthelyezhető, és az adott webhelyen megjegyzi a pozícióját.
+- A letöltési feladatok törlése a befejezett, sikertelen és megszakított elemekre is kiterjed.
+- A „Videó hozzáadása” gomb felirata a támogatott formátumokhoz igazodik.
+- GitHub főoldal gomb és „FORGED TOGETHER.” arculati elem.
+- Induláskori GitHub Release ellenőrzés; új verzió megnyitása előtt a beállítások, előzmények és félbeszakadt feladatok mentése.
+- A Windows teszt-EXE a StreamWelder egyedi ikonjával készül.
+
 ## 1.0.0
 
 - Első nyilvános kiadás.
