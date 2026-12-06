@@ -518,8 +518,10 @@ internal sealed class MainForm : Form
             {
                 // N_m3u8DL-RE emits values like 4.55MBps and -113.56KBps
                 // (not only the conventional 4.55 MB/s form).
-                var speedMatch = Regex.Match(item.LatestConsoleLine,
-                    @"(?<value>-?\d+(?:[.,]\d+)?)\s*(?<unit>KiB|MiB|GiB|KB|MB|GB)(?:/s|ps)",
+                string consoleOutput;
+                lock (item) consoleOutput = item.ConsoleBuffer;
+                var speedMatch = Regex.Match(consoleOutput,
+                    @"(?<value>-?\d+(?:[.,]\d+)?)\s*(?<unit>KiB|MiB|GiB|KB|MB|GB)(?:\s*/\s*s|\s*ps)",
                     RegexOptions.IgnoreCase);
                 if (speedMatch.Success &&
                     double.TryParse(speedMatch.Groups["value"].Value.Replace(',', '.'),
