@@ -40,7 +40,12 @@ internal static class DownloadEngine
                 startInfo.ArgumentList.Add("--referer");
                 startInfo.ArgumentList.Add(item.Referer);
             }
-            if (item.Type == "WEBM" && item.Referer.Contains("videa.hu", StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrWhiteSpace(item.Origin))
+            {
+                startInfo.ArgumentList.Add("--header");
+                startInfo.ArgumentList.Add("Origin: " + item.Origin);
+            }
+            else if (item.Type == "WEBM" && item.Referer.Contains("videa.hu", StringComparison.OrdinalIgnoreCase))
             {
                 startInfo.ArgumentList.Add("--header");
                 startInfo.ArgumentList.Add("Origin: https://videa.hu");
