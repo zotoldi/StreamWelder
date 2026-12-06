@@ -92,11 +92,13 @@ function render() {
       try { return new URL(item.url).pathname.split("/").pop() || item.url; }
       catch { return item.url; }
     })();
-    name.title = name.textContent;\n    name.dataset.full = name.textContent;
+    name.title = name.textContent;
+    name.dataset.full = name.textContent;
 
     const url = document.createElement("small");
     url.textContent = item.url;
-    url.title = item.url;\n    url.dataset.full = item.url;
+    url.title = item.url;
+    url.dataset.full = item.url;
     info.append(name, url);
 
     const actions = document.createElement("div");
