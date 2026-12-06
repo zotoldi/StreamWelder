@@ -18,6 +18,7 @@ internal sealed class DownloadItem
     public string? LogPath { get; set; }
     public string? OutputFile { get; set; }
     public string? WorkDirectory { get; set; }
+    public string? TempRootDirectory { get; set; }
     public DateTime StartedAt { get; set; }
     public long LastBytes { get; set; }
     public DateTime LastSampleAt { get; set; }
