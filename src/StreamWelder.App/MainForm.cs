@@ -537,7 +537,8 @@ internal sealed class MainForm : Form
         while (bridgeItems.TryDequeue(out var payload)) ProcessBridgePayload(payload);
         foreach (var item in active.ToArray())
         {
-            var bytes = DownloadEngine.GetOutputBytes(item, settings.SaveDir);
+            long bytes = DownloadEngine.GetOutputBytes(item, settings.SaveDir);
+            string? totalSizeText = null;
             var now = DateTime.Now;
             var seconds = (now - item.LastSampleAt).TotalSeconds;
             if (seconds >= 0.5)
@@ -575,6 +576,28 @@ internal sealed class MainForm : Form
                     SetSmoothedSpeed(item, Math.Max(0, mb));
                 }
 
+                // N_m3u8DL-RE reports current and total media size, e.g. 61.90MB/241.41MB.
+                var sizeMatches = Regex.Matches(consoleOutput,
+                    @"(?<done>\d+(?:[.,]\d+)?)\s*(?<doneUnit>MB|GB)\s*/\s*(?<total>\d+(?:[.,]\d+)?)\s*(?<totalUnit>MB|GB)",
+                    RegexOptions.IgnoreCase);
+                if (sizeMatches.Count > 0)
+                {
+                    var sizeMatch = sizeMatches[^1];
+                    if (double.TryParse(sizeMatch.Groups["done"].Value.Replace(',', '.'),
+                            System.Globalization.NumberStyles.Float,
+                            System.Globalization.CultureInfo.InvariantCulture, out var downloaded) &&
+                        double.TryParse(sizeMatch.Groups["total"].Value.Replace(',', '.'),
+                            System.Globalization.NumberStyles.Float,
+                            System.Globalization.CultureInfo.InvariantCulture, out var total))
+                    {
+                        var downloadedUnit = sizeMatch.Groups["doneUnit"].Value.ToUpperInvariant();
+                        var totalUnit = sizeMatch.Groups["totalUnit"].Value.ToUpperInvariant();
+                        bytes = (long)(downloaded * (downloadedUnit == "GB" ? 1024d : 1d) * 1024d * 1024d);
+                        var totalMb = total * (totalUnit == "GB" ? 1024d : 1d);
+                        totalSizeText = $"{totalMb:0.00} MB";
+                    }
+                }
+
                 var percentMatches = Regex.Matches(consoleOutput, @"(?<![\d.])(?<percent>\d{1,3}(?:[.,]\d+)?)\s*%");
                 if (percentMatches.Count > 0)
                     percentText = percentMatches[^1].Groups["percent"].Value + "%";
@@ -582,9 +605,10 @@ internal sealed class MainForm : Form
 
             // Build the visible text only after updating the speed from the downloader output.
             var downloadedText = bytes > 0 ? $"{bytes / 1024d / 1024d:0.00} MB" : "0 MB";
+            var sizeText = totalSizeText is not null ? $"{downloadedText} / {totalSizeText}" : downloadedText;
             item.ProgressText = percentText is not null
-                ? $"{percentText} | {downloadedText} | {item.CurrentSpeed}"
-                : $"{downloadedText} | {item.CurrentSpeed} | Avg {item.AverageSpeed}";
+                ? $"{percentText} | {sizeText} | {item.CurrentSpeed}"
+                : $"{sizeText} | {item.CurrentSpeed} | Avg {item.AverageSpeed}";
             if (item.Process is { HasExited: true } process)
             {
                 var exitCode = process.ExitCode;
