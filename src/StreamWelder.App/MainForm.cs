@@ -31,7 +31,7 @@ internal sealed class MainForm : Form
 
     public MainForm()
     {
-        settingsPath = Path.Combine(appDir, "StreamForge.settings.json");
+        settingsPath = Path.Combine(appDir, "StreamWelder.settings.json");
         settings = AppSettings.Load(settingsPath);
         Text = "StreamWelder 1.2.0 – Video Downloader";
         ClientSize = new Size(914, 792);
@@ -108,7 +108,7 @@ internal sealed class MainForm : Form
         urlBox.Size = new Size(620, 28);
         StyleField(urlBox);
         Controls.Add(urlBox);
-        var paste = AddButton("Paste", 655, 111, 165);
+        var paste = AddButton("Paste", 655, 111, 165, 32);
         paste.Click += (_, _) =>
         {
             try { if (Clipboard.ContainsText()) urlBox.Text = Clipboard.GetText(); }
@@ -382,7 +382,7 @@ internal sealed class MainForm : Form
 
     private void SaveSettings()
     {
-        try { settings.Save(Path.Combine(appDir, "StreamForge.settings.json")); }
+        try { settings.Save(Path.Combine(appDir, "StreamWelder.settings.json")); }
         catch (Exception ex)
         {
             MessageBox.Show($"Could not save settings:\r\n{ex.Message}", "StreamWelder settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
