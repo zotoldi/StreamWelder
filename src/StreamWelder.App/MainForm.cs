@@ -41,6 +41,7 @@ internal sealed class MainForm : Form
     private readonly ProgressBar overall = new();
     private Button startButton = null!;
     private readonly ComboBox language = new();
+    private readonly ComboBox duplicateBehavior = new();
 
     public MainForm()
     {
@@ -110,6 +111,7 @@ internal sealed class MainForm : Form
         language.SelectedIndexChanged += (_, _) =>
         {
             settings.Language = language.SelectedIndex == 1 ? "hu" : "en";
+            settings.DuplicateBehavior = duplicateBehavior.SelectedIndex switch { 1 => "Allow", 2 => "Reject", _ => "Ask" };
             SaveSettings();
             MessageBox.Show(
                 settings.Language == "hu" ? "A magyar nyelv a következő programindításkor lép életbe." : "The language change will take effect the next time the application starts.",
@@ -152,7 +154,7 @@ internal sealed class MainForm : Form
         Controls.Add(parallel);
 
         var add = AddButton(Tr("Add video", "Videó hozzáadása"), 300, 172, 155, 38);
-        add.Click += (_, _) => AddUrl(urlBox.Text);
+        add.Click += (_, _) => AddUrl(urlBox.Text, isManual: true);
         var up = AddButton(Tr("Up", "Fel"), 470, 172, 70, 38);
         up.Click += (_, _) => MoveSelected(-1);
         var down = AddButton(Tr("Down", "Le"), 548, 172, 70, 38);
@@ -192,6 +194,16 @@ internal sealed class MainForm : Form
         autoStart.FlatStyle = FlatStyle.Flat;
         autoStart.CheckedChanged += (_, _) => { settings.AutoStart = autoStart.Checked; SaveSettings(); if (autoStart.Checked) StartQueue(); };
         Controls.Add(autoStart);
+
+        AddLabel(Tr("Duplicate links", "Duplikált linkek"), 430, 430, 105, 24, 8.5F, false, MutedColor);
+        duplicateBehavior.Location = new Point(535, 428);
+        duplicateBehavior.Size = new Size(230, 28);
+        duplicateBehavior.DropDownStyle = ComboBoxStyle.DropDownList;
+        duplicateBehavior.Items.AddRange(["Ask every time", "Always allow", "Always reject"]);
+        duplicateBehavior.SelectedIndex = settings.DuplicateBehavior switch { "Allow" => 1, "Reject" => 2, _ => 0 };
+        StyleField(duplicateBehavior);
+        duplicateBehavior.SelectedIndexChanged += (_, _) => { settings.DuplicateBehavior = duplicateBehavior.SelectedIndex switch { 1 => "Allow", 2 => "Reject", _ => "Ask" }; SaveSettings(); };
+        Controls.Add(duplicateBehavior);
     }
 
     private void AddActions()
@@ -268,7 +280,7 @@ internal sealed class MainForm : Form
         Controls.Add(logBox);
     }
 
-    private void AddUrl(string input, string title = "", string referer = "", string origin = "", string userAgent = "")
+    private void AddUrl(string input, string title = "", string referer = "", string origin = "", string userAgent = "", bool isManual = false)
     {
         var value = input.Trim();
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") ||
@@ -281,9 +293,17 @@ internal sealed class MainForm : Form
         }
         if (queue.Concat(active).Any(x => string.Equals(x.Url, value, StringComparison.Ordinal)))
         {
-            MessageBox.Show(Tr("This link is already queued or running.", "Ez a link már a várólistán van vagy éppen letöltés alatt áll."), Tr("Duplicate download", "Duplikált letöltés"),
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
+            // Automatic browser handoff stays silent. Only an explicit manual add
+            // follows the user's duplicate-handling preference.
+            if (!isManual || settings.DuplicateBehavior == "Reject") return;
+            if (settings.DuplicateBehavior == "Ask")
+            {
+                var answer = MessageBox.Show(
+                    Tr("This link is already in the download queue. Add it again anyway?", "Ez a link már szerepel a letöltési sorban. Ennek ellenére hozzáadod még egyszer?"),
+                    Tr("Duplicate link", "Duplikált link"),
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                if (answer != DialogResult.Yes) return;
+            }
         }
 
         var leaf = Uri.UnescapeDataString(Path.GetFileName(uri.AbsolutePath));
@@ -671,7 +691,8 @@ internal sealed class MainForm : Form
             string Get(string key) => root.TryGetProperty(key, out var value) ? value.GetString() ?? "" : "";
             var url = Get("url");
             var type = Get("type");
-            AddUrl(url, Get("title"), Get("referer"), Get("origin"), Get("userAgent"));
+            var manual = root.TryGetProperty("manual", out var manualValue) && manualValue.ValueKind == JsonValueKind.True;
+            AddUrl(url, Get("title"), Get("referer"), Get("origin"), Get("userAgent"), manual);
             uiLogItems.Enqueue($"Browser handoff received ({type}): {url}");
         }
         catch (Exception ex) { uiLogItems.Enqueue($"Browser handoff error: {ex.Message}"); }
