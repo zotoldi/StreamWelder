@@ -47,6 +47,10 @@ jobs:
           Invoke-PS2EXE -inputFile "tests/PS2EXE-Control.ps1" -outputFile "dist/PS2EXE-Control-Test.exe" -noConsole -title "PS2EXE Control Test" -iconFile "StreamWelder.ico" -version "1.0.0.0" -requireAdmin $false
           Compress-Archive -Path "dist/PS2EXE-Control-Test.exe" -DestinationPath "dist/PS2EXE-Control-Test.zip" -Force
 
+          # Alternative control: a native .NET WinForms single-file app (no PS2EXE).
+          dotnet publish "tests/dotnet-control/PS2EXEAlternative.Control.csproj" -c Release -r win-x64 --self-contained true -o "dist/dotnet-control"
+          Compress-Archive -Path "dist/dotnet-control/PS2EXEAlternative.Control.exe" -DestinationPath "dist/DotNet-SingleFile-Control-Test.zip" -Force
+
           $common = @(
             "StreamWelder_Watcher.user.js",
             "StreamWelder_Launch.bat",
@@ -80,5 +84,6 @@ jobs:
             dist/StreamWelder-1.1-Test-Windows-x64.zip
             dist/StreamWelder-1.1-Test-PowerShell.zip
             dist/PS2EXE-Control-Test.zip
+            dist/DotNet-SingleFile-Control-Test.zip
           if-no-files-found: error
           retention-days: 30
