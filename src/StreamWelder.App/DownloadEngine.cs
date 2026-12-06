@@ -169,6 +169,14 @@ internal static class DownloadEngine
                 var count = await reader.ReadAsync(buffer.AsMemory(0, buffer.Length));
                 if (count == 0) break;
 
+                // Keep raw output even when progress is redrawn without CR/LF.
+                var chunk = new string(buffer, 0, count);
+                lock (item)
+                {
+                    var combined = item.ConsoleBuffer + chunk;
+                    item.ConsoleBuffer = combined.Length > 8192 ? combined[^8192..] : combined;
+                }
+
                 for (var i = 0; i < count; i++)
                 {
                     var ch = buffer[i];
