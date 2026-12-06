@@ -125,7 +125,7 @@ $script:Translations = @{
  'StreamWelder 1.0.0 – M3U8-letöltő' = 'StreamWelder 1.0.0 – M3U8 Downloader'
  'Közvetlen videólinkek letöltése' = 'Direct video link download'
  'M3U8 / MP4 / WebM hivatkozás' = 'M3U8 / MP4 / WebM URL'
- 'Közvetlen M3U8-linkek letöltése' = 'Download direct M3U8 links'
+ 'Közvetlen videólinkek letöltése' = 'Download direct video links'
  'M3U8-hivatkozás' = 'M3U8 URL'
  'Beillesztés' = 'Paste'
  'Szálak videónként' = 'Threads per video'
@@ -149,7 +149,7 @@ $script:Translations = @{
  'Másik mentési mappa kiválasztása.' = 'Choose a different output folder.'
  'Bekapcsolva a StreamWelder más ablakok előtt marad.' = 'When enabled, StreamWelder stays above other windows.'
  'Mentési hely:' = 'Output folder:'
- 'M3U8-hivatkozásokat adhatsz a letöltési sorhoz.' = 'Add M3U8 links to the download queue.'
+ 'Videólinkeket adhatsz a letöltési sorhoz.' = 'Add video links to the download queue.'
  'Üzenetek / napló' = 'Messages / log'
  'Letöltés megszakítása' = 'Cancel download'
  'Előzmények hiba' = 'History error'
@@ -164,7 +164,7 @@ $script:Translations = @{
  'Nyisd meg újra a videót a böngészőben, másold be a friss M3U8-linket:' = 'Open the video again in your browser and paste the fresh M3U8 link:'
  'Feladat hozzáadása' = 'Add task'
  'Mégse' = 'Cancel'
- 'Érvényes HTTP(S) M3U8-linket illessz be.' = 'Please enter a valid HTTP(S) M3U8 link.'
+ 'Érvényes HTTP(S) videólinket illessz be (.m3u8, .mp4 vagy .webm).' = 'Please enter a valid HTTP(S) video URL ending in .m3u8, .mp4, or .webm.'
  'Hibás link' = 'Invalid link'
  'Ez a link már szerepel a sorban vagy fut.' = 'This link is already queued or running.'
  'Előzményből új feladat hozzáadva friss linkkel: ' = 'New task added from history using a fresh link: '
@@ -176,7 +176,7 @@ $script:Translations = @{
  'Mentési mappa hiba' = 'Output folder error'
  'A mappa nem használható:' = 'The folder cannot be used:'
  'Letöltőmotor-hiba' = 'Downloader error'
- 'A letöltőmotor hibával állt le. Ellenőrizd a részletes naplót, majd próbálkozz friss M3U8-linkkel.' = 'The downloader stopped with an error. Check the detailed log, then try a fresh M3U8 link.'
+ 'A letöltőmotor hibával állt le. Ellenőrizd a részletes naplót, majd próbáld újra a videólinket.' = 'The downloader stopped with an error. Check the detailed log, verify the video URL, and try again.'
  'Lejárt vagy elutasított link' = 'Expired or rejected link'
  'A szerver elutasította a hivatkozást. Nyisd meg újra a videót a böngészőben, és kérj friss M3U8-linket.' = 'The server rejected the URL. Reopen the video in your browser and obtain a fresh M3U8 link.'
  'Link nem érhető el (HTTP 404/410)' = 'Link unavailable (HTTP 404/410)'
@@ -198,10 +198,10 @@ $script:Translations = @{
  'STARTUP ERROR: ' = 'STARTUP ERROR: '
  'A letöltőmotor nem tudott elindulni.' = 'The downloader could not be started.'
  'Érvényes http:// vagy https:// címmel kezdődő .m3u8 linket illessz be.' = 'Please enter a valid .m3u8 link starting with http:// or https://.'
- 'Hibás M3U8-link' = 'Invalid M3U8 link'
- 'A megadott M3U8-link nem érvényes URL.' = 'The supplied M3U8 link is not a valid URL.'
+ 'Hibás videólink' = 'Invalid video link'
+ 'A megadott videólink nem érvényes HTTP(S) URL.' = 'The supplied video link is not a valid HTTP(S) URL.'
  'Duplikált letöltés' = 'Duplicate download'
- 'Ez az M3U8-link már szerepel a várakozó vagy futó feladatok között.' = 'This M3U8 link is already queued or running.'
+ 'Ez a link már szerepel a várakozó vagy futó feladatok között.' = 'This link is already queued or running.'
  'M3U8 hozzáadva: ' = 'M3U8 added: '
  'Megszakítod a futó letöltést?' = 'Cancel the running download?'
  'Megszakítva' = 'Cancelled'
@@ -338,7 +338,7 @@ function Show-HistoryWindow {
   $cancel=New-Object Windows.Forms.Button;$cancel.Text=(T 'Mégse');$cancel.Location=[Drawing.Point]::new(184,82);$cancel.Size=[Drawing.Size]::new(90,34);$linkForm.Controls.Add($cancel)
   $ok.Add_Click({
    $fresh=$script:historyLinkInput.Text.Trim()
-   if($fresh -notmatch '^https?://.+\.(?:m3u8|mp4|webm)(?:[?#].*)?$'){[Windows.Forms.MessageBox]::Show((T 'Érvényes HTTP(S) M3U8 vagy MP4 linket illessz be.'),(T 'Hibás link'))|Out-Null;return}
+   if($fresh -notmatch '^https?://.+\.(?:m3u8|mp4|webm)(?:[?#].*)?$'){[Windows.Forms.MessageBox]::Show((T 'Érvényes HTTP(S) videólinket illessz be (.m3u8, .mp4 vagy .webm).'),(T 'Hibás link'))|Out-Null;return}
    if(Test-UrlAlreadyQueued $fresh){[Windows.Forms.MessageBox]::Show((T 'Ez a link már szerepel a sorban vagy fut.'),'Duplikált link')|Out-Null;return}
    $jobName=[string]$script:SelectedHistoryRow.Fajlnev
    $retryType=if($fresh -match '(?i)\.mp4(?:[?#].*)?$'){'MP4'}elseif($fresh -match '(?i)\.webm(?:[?#].*)?$'){'WEBM'}else{'M3U8'}
@@ -770,10 +770,10 @@ function Update-Download($Job){
 $addDirect.Add_Click({
  $u=$urlBox.Text.Trim()
  if($u -notmatch '^https?://.+\.(?:m3u8|mp4|webm)(?:[?#].*)?$'){
-  [Windows.Forms.MessageBox]::Show((T 'Érvényes HTTP(S) M3U8 vagy MP4 linket illessz be.'),(T 'Hibás videólink'))|Out-Null;return
+  [Windows.Forms.MessageBox]::Show((T 'Érvényes HTTP(S) videólinket illessz be (.m3u8, .mp4 vagy .webm).'),(T 'Hibás videólink'))|Out-Null;return
  }
  try{$uri=[uri]$u;if(-not $uri.IsAbsoluteUri -or $uri.Scheme -notin @('http','https')){throw 'invalid'}}catch{
-  [Windows.Forms.MessageBox]::Show((T 'A megadott M3U8-link nem érvényes URL.'),(T 'Hibás link'))|Out-Null;return
+  [Windows.Forms.MessageBox]::Show((T 'A megadott videólink nem érvényes HTTP(S) URL.'),(T 'Hibás link'))|Out-Null;return
  }
  if(Test-UrlAlreadyQueued $u){
   [Windows.Forms.MessageBox]::Show((T 'Ez az M3U8-link már szerepel a várakozó vagy futó feladatok között.'),(T 'Duplikált letöltés'))|Out-Null
