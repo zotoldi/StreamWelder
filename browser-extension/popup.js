@@ -1,7 +1,8 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
-const isHu = navigator.language.toLowerCase().startsWith("hu");
+// English is the default UI language, regardless of the browser's locale.
+const isHu = false;
 const tr = (hu, en) => isHu ? hu : en;
 
 function render(items) {
@@ -41,8 +42,8 @@ async function refresh() {
     const response = await fetch("http://127.0.0.1:18473/health", { method: "GET" });
     $("bridge").textContent = response.ok
       ? tr("StreamWelder kapcsolat aktív", "StreamWelder bridge online")
-      : tr("A StreamWelder válaszolt, de a kapcsolat nem kész", "StreamWelder responded, bridge not ready");
-    $("bridge").className = "bridge online";
+      : tr(`A StreamWelder válaszolt, de a kapcsolat nem kész (HTTP ${response.status})`, `StreamWelder responded, but the bridge is not ready (HTTP ${response.status})`);
+    $("bridge").className = response.ok ? "bridge online" : "bridge offline";
   } catch {
     $("bridge").textContent = tr("StreamWelder nem fut vagy a helyi kapcsolat nem érhető el", "StreamWelder is not running or the local bridge is unavailable");
     $("bridge").className = "bridge offline";
