@@ -1,49 +1,49 @@
 # StreamWelder 1.2.0
 
-A StreamWelder egy Windows 10/11 rendszerre készült, natív .NET 10 WinForms videóletöltés-kezelő, Tampermonkey Link Grabber integrációval.
+StreamWelder is a native .NET 10 WinForms video download manager for Windows 10/11, with integrated Tampermonkey Link Grabber support.
 
-## Funkciók
+## Features
 
-- M3U8/HLS letöltések az N_m3u8DL-RE motorral
-- Közvetlen MP4- és WEBM-letöltések
-- Link Grabber: M3U8, MP4, WEBM és Videa média-URL-ek felismerése
-- Több letöltés kezelése, sorba rendezése és párhuzamos futtatása
-- Letöltési százalék, letöltött/teljes méret és sebesség kijelzése, ha a szerver biztosítja a szükséges adatokat
-- Magyar és angol kezelőfelület
-- Letöltési beállítások és a kimeneti mappa megőrzése
-- Megszakított letöltések ideiglenes fájljainak takarítása
+- M3U8/HLS downloads powered by the N_m3u8DL-RE engine
+- Direct MP4 and WEBM downloads
+- Link Grabber support for M3U8, MP4, WEBM and Videa media URLs
+- Download queue management, reordering and parallel downloads
+- Download percentage, downloaded/total size and speed indicators when the server provides the required information
+- Hungarian and English user interface
+- Persistent download settings and output folder
+- Automatic cleanup of temporary files after interrupted downloads
 
-## Követelmények
+## Requirements
 
-- Windows 10 vagy Windows 11, 64 bites rendszer
-- Tampermonkey a támogatott böngészőben a Link Grabber használatához
+- Windows 10 or Windows 11, 64-bit
+- Tampermonkey in a supported browser for Link Grabber integration
 
-Az N_m3u8DL-RE Windows x64 motor a StreamWelder csomag részeként érkezik, így külön letöltésre nincs szükség.
+The Windows x64 N_m3u8DL-RE engine is bundled with the StreamWelder package. No separate download is required.
 
-## Telepítés
+## Installation
 
-1. Csomagold ki a StreamWelder 1.2.0 Windows x64 ZIP-et egy írható mappába.
-2. Indítsd el a `StreamWelder.exe` fájlt.
-3. Telepítsd a csomagban található `StreamWelder_Watcher.user.js` fájlt a Tampermonkeybe.
+1. Extract the StreamWelder 1.2.0 Windows x64 ZIP to a writable folder.
+2. Run `StreamWelder.exe`.
+3. Install the included `StreamWelder_Watcher.user.js` file in Tampermonkey to enable browser integration.
 
-A közvetlen MP4 és WEBM letöltéshez és az M3U8/HLS motorhoz sem szükséges külön telepítés. A beállítások a program mappájában tárolódnak, ezért olyan helyre csomagold ki, ahová a felhasználód írhat.
+No additional installation is needed for direct MP4/WEBM downloads or the M3U8/HLS engine. Settings are stored in the application folder, so extract StreamWelder somewhere your Windows user account can write to.
 
-## Külső komponensek és licencek
+## Third-party components and licenses
 
-A StreamWelder az alábbi, külön fejlesztésű komponenst tartalmazza:
+StreamWelder includes the following separately developed component:
 
-- **N_m3u8DL-RE v0.6.0-beta** – készítő: nilaoda. Eredeti projekt: [GitHub](https://github.com/nilaoda/N_m3u8DL-RE). MIT licenc; a teljes licencszöveg a csomagban található `N_m3u8DL-RE-LICENSE.txt` fájlban.
+- **N_m3u8DL-RE v0.6.0-beta** by nilaoda. Original project: [GitHub](https://github.com/nilaoda/N_m3u8DL-RE). Licensed under the MIT License. The complete license text is included in the package as `N_m3u8DL-RE-LICENSE.txt`.
 
-Az N_m3u8DL-RE a saját szerzője által biztosított, változatlan külső komponens. A StreamWelder projekt nem állítja, hogy annak szerzője vagy karbantartója lenne.
+N_m3u8DL-RE is an unmodified third-party component distributed by its original author. The StreamWelder project does not claim authorship or maintenance of that component.
 
-## Ismert korlátozások
+## Known limitations
 
-- A fájlméret és a százalékos előrehaladás csak akkor jelenik meg, ha a szerver elérhetővé teszi a teljes méretet.
-- Egyes weboldalak nem teszik felismerhetővé a média-URL-t a Link Grabber számára.
-- A letöltési előzmények teljes átültetése a korábbi PowerShell-verzióból még nem része ennek a kiadásnak.
-- DRM-védelemmel vagy más hozzáférés-korlátozással védett tartalmak letöltése nem támogatott.
-- Csak olyan tartalmat tölts le, amelyhez jogosult vagy hozzáférni és amelynek letöltését a vonatkozó szabályok megengedik.
+- File size and percentage progress are shown only when the server makes the full file size available.
+- Some websites do not expose their media URLs in a way that the Link Grabber can detect.
+- Full migration of download history from the previous PowerShell version is not included in this release.
+- DRM-protected content and content protected by other access restrictions are not supported.
+- Only download content you are authorized to access and download under applicable rules.
 
-## Hiba vagy javaslat
+## Bugs and suggestions
 
-Nyiss hibajegyet a [GitHub Issues](https://github.com/zotoldi/StreamWelder/issues) oldalon, és lehetőleg csatold a program naplóját is.
+Open an issue on [GitHub Issues](https://github.com/zotoldi/StreamWelder/issues) and include the application log whenever possible.
