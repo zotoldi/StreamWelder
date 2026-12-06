@@ -516,8 +516,10 @@ internal sealed class MainForm : Form
             string? percentText = null;
             if (item.Type == "M3U8")
             {
+                // N_m3u8DL-RE emits values like 4.55MBps and -113.56KBps
+                // (not only the conventional 4.55 MB/s form).
                 var speedMatch = Regex.Match(item.LatestConsoleLine,
-                    @"(?<value>\d+(?:[.,]\d+)?)\s*(?<unit>KiB|MiB|GiB|KB|MB|GB)/s",
+                    @"(?<value>-?\d+(?:[.,]\d+)?)\s*(?<unit>KiB|MiB|GiB|KB|MB|GB)(?:/s|ps)",
                     RegexOptions.IgnoreCase);
                 if (speedMatch.Success &&
                     double.TryParse(speedMatch.Groups["value"].Value.Replace(',', '.'),
@@ -531,7 +533,7 @@ internal sealed class MainForm : Form
                         "GIB" or "GB" => value * 1024d,
                         _ => value
                     };
-                    item.CurrentSpeed = $"{mb:0.00} MB/s";
+                    item.CurrentSpeed = $"{Math.Max(0, mb):0.00} MB/s";
                 }
 
                 if (!string.IsNullOrWhiteSpace(item.LogPath) && File.Exists(item.LogPath))
