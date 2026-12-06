@@ -406,8 +406,8 @@ $h.Font=[Drawing.Font]::new("Segoe UI Semibold",19)
 $motto=Add-Label "FORGED TOGETHER." 105 42 300 18
 $motto.ForeColor=[Drawing.Color]::FromArgb(190,169,220)
 $motto.Font=[Drawing.Font]::new("Segoe UI",8,[Drawing.FontStyle]::Italic)
-$languageLabel=New-Object Windows.Forms.Label;$languageLabel.Text='Language / Nyelv:';$languageLabel.Location=[Drawing.Point]::new(700,20);$languageLabel.Size=[Drawing.Size]::new(105,24);$languageLabel.ForeColor=[Drawing.Color]::White;$form.Controls.Add($languageLabel)
-$languageSelect=New-Object Windows.Forms.ComboBox;$languageSelect.Location=[Drawing.Point]::new(805,16);$languageSelect.Size=[Drawing.Size]::new(95,26);$languageSelect.DropDownStyle='DropDownList';$languageSelect.BackColor=[Drawing.Color]::FromArgb(30,25,44);$languageSelect.ForeColor=[Drawing.Color]::White
+$languageLabel=New-Object Windows.Forms.Label;$languageLabel.Text='Language / Nyelv:';$languageLabel.Location=[Drawing.Point]::new(625,20);$languageLabel.Size=[Drawing.Size]::new(105,24);$languageLabel.ForeColor=[Drawing.Color]::White;$form.Controls.Add($languageLabel)
+$languageSelect=New-Object Windows.Forms.ComboBox;$languageSelect.Location=[Drawing.Point]::new(730,16);$languageSelect.Size=[Drawing.Size]::new(95,26);$languageSelect.DropDownStyle='DropDownList';$languageSelect.BackColor=[Drawing.Color]::FromArgb(30,25,44);$languageSelect.ForeColor=[Drawing.Color]::White
 [void]$languageSelect.Items.Add('🇭🇺 Magyar');[void]$languageSelect.Items.Add('🇬🇧 English');$languageSelect.SelectedIndex=if($script:Language -eq 'en'){1}else{0};$form.Controls.Add($languageSelect)
 $languageSelect.Add_SelectedIndexChanged({
  $newLanguage=if($languageSelect.SelectedIndex -eq 1){'en'}else{'hu'}
@@ -471,7 +471,7 @@ $open=Add-Button (T 'Mappa megnyitása') 225 470 150 42;$open.Add_Click({if(Test
 $browse=Add-Button (T 'Mentési hely…') 385 470 150 42
 $topmost=Add-Button (T 'Ablak rögzítése: KI') 545 470 170 42
 $historyButton=Add-Button (T 'Előzmények') 730 470 100 42;$historyButton.Add_Click({Show-HistoryWindow})
-$homeButton=Add-Button 'GitHub' 838 470 62 42
+$homeButton=Add-Button 'GitHub' 835 12 65 32
 $homeButton.Add_Click({try{Start-Process 'https://github.com/zotoldi/StreamWelder'}catch{}})
 $toolTips.SetToolTip($homeButton,'StreamWelder GitHub repository')
 if($SavedTopMost){$form.TopMost=$true;$topmost.Text=(T 'Ablak rögzítése: BE');$topmost.BackColor=[Drawing.Color]::FromArgb(116,48,180)}
