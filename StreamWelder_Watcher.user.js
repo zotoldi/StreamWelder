@@ -1,7 +1,9 @@
 // ==UserScript==
 // @name         StreamWelder – Video Watcher
 // @namespace    streamwelder.m3u8
-// @version      1.9
+// @version      1.9.1
+// @updateURL    https://raw.githubusercontent.com/zotoldi/StreamWelder/feature/direct-mp4-downloads/StreamWelder_Watcher.user.js
+// @downloadURL  https://raw.githubusercontent.com/zotoldi/StreamWelder/feature/direct-mp4-downloads/StreamWelder_Watcher.user.js
 // @description  Detects M3U8, direct MP4 and Videa WebM media URLs; draggable Link Grabber with saved position.
 // @author       Chatgpt&Zoli
 // @homepageURL  https://github.com/zotoldi/StreamWelder
