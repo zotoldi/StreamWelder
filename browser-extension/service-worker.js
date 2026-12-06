@@ -2,7 +2,7 @@
 
 const BRIDGE_URL = "http://127.0.0.1:18473";
 const BRIDGE_KEY = "56e27ddf197a950fc86787bc38b663ac76d6864f941a38cf";
-const MAX_ITEMS = 100;
+const MAX_ITEMS_PER_TAB = 100;
 const seen = new Map();
 
 function classify(url) {
@@ -16,10 +16,24 @@ function classify(url) {
   return null;
 }
 
-async function remember(item) {
+async function getItems(tabId) {
+  const { detected = [] } = await chrome.storage.local.get({ detected: [] });
+  return detected.filter(item => item.tabId === tabId);
+}
+
+async function updateTab(tabId) {
+  try {
+    await chrome.tabs.sendMessage(tabId, { action: "mediaUpdated", items: await getItems(tabId) });
+  } catch { /* No content script in this tab (e.g. restricted browser page). */ }
+}
+
+async function storeItem(item) {
   const { detected = [], enabled = true } = await chrome.storage.local.get(["detected", "enabled"]);
-  if (!enabled || detected.some(entry => entry.url === item.url)) return;
-  await chrome.storage.local.set({ detected: [item, ...detected].slice(0, MAX_ITEMS) });
+  if (!enabled || detected.some(entry => entry.tabId === item.tabId && entry.url === item.url)) return;
+  const tabItems = detected.filter(entry => entry.tabId === item.tabId);
+  const keep = detected.filter(entry => entry.tabId !== item.tabId);
+  await chrome.storage.local.set({ detected: [...keep, item, ...tabItems].slice(0, 1000) });
+  await updateTab(item.tabId);
 }
 
 async function sendToApp(item) {
@@ -35,24 +49,35 @@ async function sendToApp(item) {
   if (!response.ok) throw new Error("Bridge returned HTTP " + response.status);
 }
 
-async function sendStoredItem(url) {
-  const { detected = [] } = await chrome.storage.local.get({ detected: [] });
-  const item = detected.find(entry => entry.url === url);
-  if (!item) throw new Error("This media link is no longer in the detected list.");
+async function sendStoredItem(url, tabId) {
+  const items = await getItems(tabId);
+  const item = items.find(entry => entry.url === url);
+  if (!item) throw new Error("This media link is not in the active tab's list.");
   if (item.sent) return;
   await sendToApp(item);
-  const latest = await chrome.storage.local.get({ detected: [] });
+  const { detected = [] } = await chrome.storage.local.get({ detected: [] });
   await chrome.storage.local.set({
-    detected: latest.detected.map(entry => entry.url === url ? { ...entry, sent: true } : entry)
+    detected: detected.map(entry => entry.tabId === tabId && entry.url === url ? { ...entry, sent: true } : entry)
   });
+  await updateTab(tabId);
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message?.action !== "sendToStreamWelder" || typeof message.url !== "string") return;
-  sendStoredItem(message.url)
-    .then(() => sendResponse({ ok: true }))
-    .catch(error => sendResponse({ ok: false, error: error.message }));
-  return true;
+  if (message?.action === "getTabMedia") {
+    const tabId = sender.tab?.id ?? message.tabId;
+    if (!Number.isInteger(tabId)) { sendResponse({ ok: false, items: [] }); return; }
+    getItems(tabId).then(items => sendResponse({ ok: true, items }))
+      .catch(error => sendResponse({ ok: false, error: error.message, items: [] }));
+    return true;
+  }
+  if (message?.action === "sendToStreamWelder" && typeof message.url === "string") {
+    const tabId = sender.tab?.id ?? message.tabId;
+    if (!Number.isInteger(tabId)) { sendResponse({ ok: false, error: "Could not identify the source tab." }); return; }
+    sendStoredItem(message.url, tabId)
+      .then(() => sendResponse({ ok: true }))
+      .catch(error => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
 });
 
 async function handleRequest(details) {
@@ -63,20 +88,24 @@ async function handleRequest(details) {
   if (!type) return;
 
   const now = Date.now();
-  const previous = seen.get(details.url);
+  const key = details.tabId + "|" + details.url;
+  const previous = seen.get(key);
   if (previous && now - previous < 15000) return;
-  seen.set(details.url, now);
-  if (seen.size > 500) {
-    for (const [url, time] of seen) if (now - time > 60000) seen.delete(url);
+  seen.set(key, now);
+  if (seen.size > 1000) {
+    for (const [entry, time] of seen) if (now - time > 60000) seen.delete(entry);
   }
 
   const item = {
+    tabId: details.tabId,
     url: details.url,
     title: "",
     type,
     referer: details.documentUrl || details.initiator || "",
     origin: details.initiator || "",
-    userAgent: ""
+    userAgent: "",
+    detectedAt: now,
+    sent: false
   };
 
   try {
@@ -84,14 +113,15 @@ async function handleRequest(details) {
     item.title = tab.title || "";
   } catch { /* The tab may have closed. */ }
 
-  await remember({ ...item, detectedAt: now, sent: false });
+  await storeItem(item);
   if (settings.autoSend) {
     try {
       await sendToApp(item);
       const { detected = [] } = await chrome.storage.local.get({ detected: [] });
       await chrome.storage.local.set({
-        detected: detected.map(entry => entry.url === item.url ? { ...entry, sent: true } : entry)
+        detected: detected.map(entry => entry.tabId === item.tabId && entry.url === item.url ? { ...entry, sent: true } : entry)
       });
+      await updateTab(item.tabId);
     } catch (error) {
       console.debug("StreamWelder bridge is unavailable:", error.message);
     }
@@ -101,6 +131,13 @@ async function handleRequest(details) {
 chrome.webRequest.onBeforeRequest.addListener(details => {
   void handleRequest(details);
 }, { urls: ["<all_urls>"] });
+
+chrome.tabs.onRemoved.addListener(tabId => {
+  chrome.storage.local.get({ detected: [] }).then(({ detected }) => {
+    chrome.storage.local.set({ detected: detected.filter(item => item.tabId !== tabId) });
+  });
+  for (const key of seen.keys()) if (key.startsWith(tabId + "|")) seen.delete(key);
+});
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.storage.local.get({ enabled: true, autoSend: true, detected: [] }).then(settings => {
