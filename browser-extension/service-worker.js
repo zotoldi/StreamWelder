@@ -38,6 +38,8 @@ async function sendToApp(item) {
 
 async function handleRequest(details) {
   if (details.tabId < 0 || !details.url || details.url.startsWith(BRIDGE_URL)) return;
+  const settings = await chrome.storage.local.get({ enabled: true });
+  if (!settings.enabled) return;
   const type = classify(details.url);
   if (!type) return;
 
