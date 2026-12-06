@@ -21,5 +21,6 @@
     <Content Include="../../StreamWelder.ico" Link="StreamWelder.ico" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../StreamWelder.ico')" />
     <Content Include="../../StreamWelder_logo.png" Link="StreamWelder_logo.png" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../StreamWelder_logo.png')" />
     <Content Include="../../StreamWelder_Watcher.user.js" Link="StreamWelder_Watcher.user.js" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../StreamWelder_Watcher.user.js')" />
+    <Content Include="../../N_m3u8DL-RE.exe" Link="N_m3u8DL-RE.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../N_m3u8DL-RE.exe')" />
   </ItemGroup>
 </Project>
