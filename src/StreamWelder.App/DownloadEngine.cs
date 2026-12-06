@@ -89,7 +89,7 @@ internal static class DownloadEngine
             using var handler = new HttpClientHandler { AllowAutoRedirect = true };
             using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8) };
 
-            using HttpRequestMessage CreateRequest(HttpMethod method)
+            HttpRequestMessage CreateRequest(HttpMethod method)
             {
                 var request = new HttpRequestMessage(method, item.Url);
                 request.Headers.TryAddWithoutValidation("User-Agent",
