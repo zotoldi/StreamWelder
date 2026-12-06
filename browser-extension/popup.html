@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StreamWelder Link Grabber</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="brand-mark">SW</div>
+    <div class="brand-copy">
+      <strong>StreamWelder</strong>
+      <span>LINK GRABBER</span>
+    </div>
+    <span id="state" class="state">●</span>
+  </header>
+  <main>
+    <div class="toolbar">
+      <div>
+        <h1 id="heading">Detected media</h1>
+        <p id="subtitle">Media requests found in your browser</p>
+      </div>
+      <label class="toggle" title="Enable or disable detection">
+        <input id="enabled" type="checkbox" checked>
+        <span></span>
+      </label>
+    </div>
+    <div id="bridge" class="bridge">Checking StreamWelder…</div>
+    <section id="items" class="items"></section>
+    <div id="empty" class="empty">No media links detected yet.</div>
+    <button id="clear" class="clear">Clear list</button>
+  </main>
+  <footer>FORGED TOGETHER.</footer>
+  <script src="popup.js"></script>
+</body>
+</html>
