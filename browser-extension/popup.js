@@ -38,7 +38,7 @@ async function refresh() {
   $("clear").textContent = tr("Lista ürítése", "Clear list");
   $("bridge").textContent = tr("A StreamWelder helyi kapcsolatának ellenőrzése…", "Checking the local StreamWelder bridge…");
   try {
-    const response = await fetch("http://127.0.0.1:18473/", { method: "GET" });
+    const response = await fetch("http://127.0.0.1:18473/health", { method: "GET" });
     $("bridge").textContent = response.ok
       ? tr("StreamWelder kapcsolat aktív", "StreamWelder bridge online")
       : tr("A StreamWelder válaszolt, de a kapcsolat nem kész", "StreamWelder responded, bridge not ready");
