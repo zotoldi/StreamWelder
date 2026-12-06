@@ -35,12 +35,14 @@ jobs:
           $manifest = Get-Content "browser-extension/manifest.json" -Raw | ConvertFrom-Json
           if ($manifest.manifest_version -ne 3) { throw "Manifest V3 is required." }
           if (-not $manifest.permissions.Contains("webRequest")) { throw "webRequest permission is missing." }
+          if (-not (Test-Path "browser-extension/floating-grabber.js")) { throw "Floating grabber script is missing." }
 
       - name: Check extension JavaScript syntax
         shell: pwsh
         run: |
           node --check browser-extension/service-worker.js
           node --check browser-extension/popup.js
+          node --check browser-extension/floating-grabber.js
 
       - name: Build desktop application
         run: dotnet build "src/StreamWelder.App/StreamWelder.App.csproj" -c Release
