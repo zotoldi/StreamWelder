@@ -123,7 +123,6 @@ $script:Translations = @{
  'Hibatípus: ' = 'Error type: '
  'Javasolt teendő:' = 'Suggested action:'
  'StreamWelder 1.0.0 – M3U8-letöltő' = 'StreamWelder 1.0.0 – M3U8 Downloader'
- 'Közvetlen videólinkek letöltése' = 'Direct video link download'
  'M3U8 / MP4 / WebM hivatkozás' = 'M3U8 / MP4 / WebM URL'
  'Közvetlen videólinkek letöltése' = 'Download direct video links'
  'M3U8-hivatkozás' = 'M3U8 URL'
