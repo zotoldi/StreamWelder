@@ -711,7 +711,7 @@ internal sealed class MainForm : Form
                         {
                             context.Response.StatusCode = 204;
                         }
-                        else if (request.HttpMethod == "GET" && isExtensionOrigin && request.Url?.AbsolutePath == "/health")
+                        else if (request.HttpMethod == "GET" && request.Url?.AbsolutePath == "/health")
                         {
                             context.Response.StatusCode = 200;
                             var bytes = Encoding.UTF8.GetBytes("StreamWelder bridge online");
