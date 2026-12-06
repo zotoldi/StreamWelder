@@ -161,9 +161,9 @@ internal sealed class MainForm : Form
         var clear = AddButton("Clear queue", 785, 172, 105, 38);
         clear.Click += (_, _) =>
         {
-            var count = queue.Count;
-            queue.Clear();
-            logBox.AppendText($"Cleared {count} queued tasks.\r\n");
+            var count = completed.Count;
+            completed.Clear();
+            logBox.AppendText($"Cleared {count} completed tasks.\r\n");
             RefreshQueue();
         };
     }
@@ -519,6 +519,19 @@ internal sealed class MainForm : Form
                     var tail = File.ReadLines(item.LogPath).TakeLast(30).ToArray();
                     var match = Regex.Matches(string.Join("\n", tail), @"(\d+(?:[.,]\d+)?)%");
                     if (match.Count > 0) item.ProgressText = $"{match[^1].Groups[1].Value}% | {item.CurrentSpeed}";
+                    var speedMatch = Regex.Match(item.LatestConsoleLine, @"(?<value>\d+(?:[.,]\d+)?)\s*(?<unit>KiB|MiB|GiB|KB|MB|GB)/s", RegexOptions.IgnoreCase);
+                    if (speedMatch.Success)
+                    {
+                        var value = double.Parse(speedMatch.Groups["value"].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture);
+                        var unit = speedMatch.Groups["unit"].Value.ToUpperInvariant();
+                        var mb = unit switch
+                        {
+                            "KIB" or "KB" => value / 1024d,
+                            "GIB" or "GB" => value * 1024d,
+                            _ => value
+                        };
+                        item.CurrentSpeed = $"{mb:0.00} MB/s";
+                    }
                 }
                 catch { }
             }
