@@ -619,7 +619,7 @@ $candidate=$candidate.Trim().TrimEnd('.')
 function Start-Download($Job,$Source){
  # Biztonsagi kiegeszites: a hianyzo mezoket meg az ertekadas elott letrehozzuk.
  $requiredJobFields = @{
-  Url=''; Title=''; Started=$null; ProgressText=(T 'indul...'); Log=''; LastLength=0; SaveDir=$script:VideoDir; FailureCategory=''; FailureHint='';
+  Url=''; Title=''; Started=$null; ProgressText=(T 'indul...'); Log=''; LastLength=0; SaveDir=$script:VideoDir; OutputFile=''; FailureCategory=''; FailureHint='';
   SpeedSampleBytes=[int64]0; SpeedSampleTime=$null; TotalObservedBytes=[int64]0; CurrentSpeed='N/A'; AverageSpeed='N/A'; LogMaxBytes=[double]0
  }
  foreach($fieldName in $requiredJobFields.Keys){
