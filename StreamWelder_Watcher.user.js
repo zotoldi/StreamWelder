@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         StreamWelder – Video Watcher
 // @namespace    streamwelder.m3u8
-// @version      1.7
-// @description  Detects M3U8, direct MP4 and Videa WebM media URLs and sends selected links to StreamWelder.
+// @version      1.8
+// @description  Detects M3U8, direct MP4 and Videa WebM media URLs; draggable Link Grabber with saved position.
 // @author       Chatgpt&Zoli
 // @match        *://*/*
 // @run-at       document-start
