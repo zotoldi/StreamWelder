@@ -411,7 +411,9 @@ internal sealed class MainForm : Form
         e.DrawFocusRectangle();
     }
 
-    private string Tr(string english, string hungarian) => settings.Language == "hu" ? hungarian : english;\n\n    private Label AddLabel(string text, int x, int y, int width, int height = 24, float size = 9F, bool bold = false, Color? color = null)
+    private string Tr(string english, string hungarian) => settings.Language == "hu" ? hungarian : english;
+
+    private Label AddLabel(string text, int x, int y, int width, int height = 24, float size = 9F, bool bold = false, Color? color = null)
     {
         var label = new Label
         {
