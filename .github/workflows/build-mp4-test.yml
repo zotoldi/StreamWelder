@@ -48,14 +48,6 @@ jobs:
           New-Item -ItemType Directory -Path "dist" -Force | Out-Null
           Invoke-PS2EXE -inputFile "StreamWelder.ps1" -outputFile "dist/StreamWelder.exe" -noConsole -title "StreamWelder 1.1.0" -iconFile "StreamWelder.ico" -version "1.1.0.0" -requireAdmin $false
 
-          # Minimal control build: same PS2EXE module and comparable GUI build options.
-          Invoke-PS2EXE -inputFile "tests/PS2EXE-Control.ps1" -outputFile "dist/PS2EXE-Control-Test.exe" -noConsole -title "PS2EXE Control Test" -iconFile "StreamWelder.ico" -version "1.0.0.0" -requireAdmin $false
-          Compress-Archive -Path "dist/PS2EXE-Control-Test.exe" -DestinationPath "dist/PS2EXE-Control-Test.zip" -Force
-
-          # Alternative control: a native .NET WinForms single-file app (no PS2EXE).
-          dotnet publish "tests/dotnet-control/PS2EXEAlternative.Control.csproj" -c Release -r win-x64 --self-contained true -o "dist/dotnet-control"
-          Compress-Archive -Path "dist/dotnet-control/PS2EXEAlternative.Control.exe" -DestinationPath "dist/DotNet-SingleFile-Control-Test.zip" -Force
-
           # First native StreamWelder UI preview. Download engine integration is intentionally not enabled yet.
           dotnet publish "src/StreamWelder.App/StreamWelder.App.csproj" -c Release -r win-x64 --self-contained true -o "dist/StreamWelder-DotNet"
           Compress-Archive -Path "dist/StreamWelder-DotNet/*" -DestinationPath "dist/StreamWelder-1.2-DotNet-UI-Preview.zip" -Force
@@ -92,8 +84,6 @@ jobs:
           path: |
             dist/StreamWelder-1.1-Test-Windows-x64.zip
             dist/StreamWelder-1.1-Test-PowerShell.zip
-            dist/PS2EXE-Control-Test.zip
-            dist/DotNet-SingleFile-Control-Test.zip
             dist/StreamWelder-1.2-DotNet-UI-Preview.zip
           if-no-files-found: error
           retention-days: 30
