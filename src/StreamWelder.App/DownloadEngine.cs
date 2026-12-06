@@ -16,6 +16,7 @@ internal static class DownloadEngine
         item.CurrentSpeed = "N/A";
         item.AverageSpeed = "N/A";
         item.LogPath = Path.Combine(appDirectory, "naplo_" + Guid.NewGuid().ToString("N") + ".log");
+        item.WorkDirectory = Path.Combine(saveDirectory, item.Name);
 
         var startInfo = new ProcessStartInfo
         {
@@ -84,6 +85,9 @@ internal static class DownloadEngine
         {
             if (!string.IsNullOrWhiteSpace(item.OutputFile) && File.Exists(item.OutputFile))
                 return new FileInfo(item.OutputFile).Length;
+            if (item.Type == "M3U8" && !string.IsNullOrWhiteSpace(item.WorkDirectory) && Directory.Exists(item.WorkDirectory))
+                return Directory.EnumerateFiles(item.WorkDirectory, "*", SearchOption.AllDirectories)
+                    .Sum(path => { try { return new FileInfo(path).Length; } catch { return 0L; } });
             if (!Directory.Exists(saveDirectory)) return 0;
             return Directory.EnumerateFiles(saveDirectory, "*", SearchOption.AllDirectories)
                 .Where(path => Path.GetFileName(path).StartsWith(item.Name, StringComparison.OrdinalIgnoreCase))
@@ -123,40 +127,34 @@ internal static class DownloadEngine
 
         DeletePartial(item);
 
-        // N_m3u8DL-RE creates a task-named working directory containing
-        // segment folders (for example "0__"), meta JSON files and raw.m3u8.
-        // Remove only directories matching this task and created during this run.
-        if (item.StartedAt == default || !Directory.Exists(saveDirectory)) return;
-        try
+        // N_m3u8DL-RE stores its temporary segments and metadata in a folder
+        // named exactly after --save-name. Delete that exact task folder after process exit.
+        if (item.Type == "M3U8" && !string.IsNullOrWhiteSpace(item.WorkDirectory))
         {
-            foreach (var directory in Directory.EnumerateDirectories(saveDirectory, "*", SearchOption.TopDirectoryOnly))
+            try
             {
-                try
-                {
-                    var directoryName = Path.GetFileName(directory);
-                    var createdAt = Directory.GetCreationTime(directory);
-                    if (directoryName.StartsWith(item.Name, StringComparison.OrdinalIgnoreCase) &&
-                        createdAt >= item.StartedAt.AddSeconds(-3))
-                    {
-                        Directory.Delete(directory, recursive: true);
-                    }
-                }
-                catch { }
+                if (Directory.Exists(item.WorkDirectory))
+                    Directory.Delete(item.WorkDirectory, recursive: true);
             }
-
-            // Also remove any loose task-prefixed files left directly in the output folder.
-            foreach (var path in Directory.EnumerateFiles(saveDirectory, "*", SearchOption.TopDirectoryOnly))
-            {
-                try
-                {
-                    if (Path.GetFileName(path).StartsWith(item.Name, StringComparison.OrdinalIgnoreCase) &&
-                        File.GetLastWriteTime(path) >= item.StartedAt.AddSeconds(-3))
-                        File.Delete(path);
-                }
-                catch { }
-            }
+            catch { }
         }
-        catch { }
+        else if (item.StartedAt != default && Directory.Exists(saveDirectory))
+        {
+            try
+            {
+                foreach (var path in Directory.EnumerateFiles(saveDirectory, "*", SearchOption.TopDirectoryOnly))
+                {
+                    try
+                    {
+                        if (Path.GetFileName(path).StartsWith(item.Name, StringComparison.OrdinalIgnoreCase) &&
+                            File.GetLastWriteTime(path) >= item.StartedAt.AddSeconds(-3))
+                            File.Delete(path);
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+        }
     }
 
     private static string GetUniquePath(string directory, string name, string extension)
