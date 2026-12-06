@@ -28,7 +28,7 @@
     try {
       const u = new URL(value, location.href);
       if (/\.(?:m3u8|mp4|webm)(?:$|[?#])/i.test(u.href)) return u.href;
-      if (/^video[0-9]+\.videa\.hu$/i.test(u.hostname) && /^\/static\//i.test(u.pathname)) return u.href;
+      if (/^video[0-9]+\.videa\.hu$/i.test(u.hostname) && /^\/static\/w\d+p\//i.test(u.pathname)) return u.href;
       return null;
     } catch { return null; }
   };
@@ -45,7 +45,7 @@
       method: 'POST',
       url: 'http://127.0.0.1:18473/' + (type === 'MP4' ? 'video' : 'm3u8'),
       headers: {'Content-Type':'application/json; charset=utf-8','X-StreamWelder-Key':'56e27ddf197a950fc86787bc38b663ac76d6864f941a38cf'},
-      data: JSON.stringify({url, title, type, referer: location.href}),
+      data: JSON.stringify({url, title, type, referer: type === 'WEBM' ? 'https://videa.hu/' : location.href}),
       timeout: 1800,
       onload: response => { if (response.status !== 200) console.debug('StreamWelder bridge:', response.status); },
       onerror: () => {},
