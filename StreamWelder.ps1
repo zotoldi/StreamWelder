@@ -418,7 +418,7 @@ $languageSelect.Add_SelectedIndexChanged({
  }
 })
 $s=Add-Label (T 'Közvetlen videólinkek letöltése') 24 52 790 25;$s.ForeColor=[Drawing.Color]::FromArgb(190,169,220)
-[void](Add-Label (T 'M3U8 / MP4 hivatkozás') 24 88 500)
+[void](Add-Label (T 'M3U8 / MP4 / WebM hivatkozás') 24 88 500)
 $urlBox=New-Object Windows.Forms.TextBox;$urlBox.Location=[Drawing.Point]::new(24,114);$urlBox.Size=[Drawing.Size]::new(620,28);$urlBox.BackColor=[Drawing.Color]::FromArgb(30,25,44);$urlBox.ForeColor=[Drawing.Color]::FromArgb(250,244,255);$urlBox.BorderStyle='FixedSingle';$form.Controls.Add($urlBox)
 $paste=Add-Button (T 'Beillesztés') 655 111 165;$paste.Add_Click({try{$urlBox.Text=[Windows.Forms.Clipboard]::GetText()}catch{}})
 $threadsLabel=Add-Label (T 'Szálak videónként') 24 153 150
@@ -486,7 +486,7 @@ $browse.Add_Click({
  }
  $dialog.Dispose()
 })
-$status=Add-Label (T 'M3U8 és közvetlen MP4 videókat adhatsz a letöltési sorhoz.') 24 548 876 22;$status.ForeColor=[Drawing.Color]::FromArgb(202,184,226)
+$status=Add-Label (T 'M3U8, MP4 és WebM videókat adhatsz a letöltési sorhoz.') 24 548 876 22;$status.ForeColor=[Drawing.Color]::FromArgb(202,184,226)
 $overall=New-Object Windows.Forms.ProgressBar;$overall.Location=[Drawing.Point]::new(24,575);$overall.Size=[Drawing.Size]::new(876,18);$overall.Minimum=0;$overall.Maximum=100;$form.Controls.Add($overall)
 $stats=Add-Label "Sor: 0    Fut: 0    Completed: 0    Hiba: 0" 24 600 876 24;$stats.Font=[Drawing.Font]::new('Consolas',9);$stats.ForeColor=[Drawing.Color]::FromArgb(221,190,255)
 [void](Add-Label (T 'Üzenetek / napló') 24 630 200)
@@ -632,7 +632,7 @@ function Start-Download($Job,$Source){
  $Job.Name=Get-SafeVideoName $Source $Job
  $Job.SaveDir=$script:VideoDir
  if(-not (Test-Path -LiteralPath $Job.SaveDir -PathType Container)){New-Item -ItemType Directory -Path $Job.SaveDir -Force -ErrorAction Stop | Out-Null}
- if($Job.Type -eq 'MP4'){
+ if($Job.Type -in @('MP4','WEBM')){
   $curl=Join-Path $env:SystemRoot 'System32\curl.exe'
   if(-not (Test-Path -LiteralPath $curl)){throw 'Windows curl.exe was not found.'}
   $extension=if($Job.Type -eq 'WEBM'){'.webm'}else{'.mp4'}
@@ -699,7 +699,7 @@ function Update-JobSpeed($Job){
 }
 function Update-Download($Job){
   Update-JobSpeed $Job
- if($Job.Type -eq 'MP4'){
+ if($Job.Type -in @('MP4','WEBM')){
   $size=[int64]$Job.TotalObservedBytes
   if($size -gt 0){$Job.ProgressText=(T 'Letöltés')+' | '+('{0:0.00} MB' -f ($size/1MB))+' | '+$Job.CurrentSpeed+' | '+(T 'Átlag: ') + $Job.AverageSpeed}
   else{$Job.ProgressText=(T 'Letöltés')+' | '+$Job.CurrentSpeed}
