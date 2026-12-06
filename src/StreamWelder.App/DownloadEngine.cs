@@ -33,7 +33,7 @@ internal static class DownloadEngine
             var extension = item.Type == "WEBM" ? ".webm" : ".mp4";
             item.OutputFile = GetUniquePath(saveDirectory, item.Name, extension);
             startInfo.FileName = curl;
-            foreach (var arg in new[] { "--location", "--fail", "--silent", "--show-error", "--retry", "2", "--output", item.OutputFile, "--stderr", item.LogPath!, "--user-agent", UserAgentFallback })
+            foreach (var arg in new[] { "--location", "--fail", "--silent", "--show-error", "--retry", "2", "--output", item.OutputFile, "--stderr", item.LogPath!, "--user-agent", string.IsNullOrWhiteSpace(item.UserAgent) ? UserAgentFallback : item.UserAgent })
                 startInfo.ArgumentList.Add(arg);
             if (!string.IsNullOrWhiteSpace(item.Referer))
             {
