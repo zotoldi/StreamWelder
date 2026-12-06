@@ -512,7 +512,7 @@ function Refresh-View {
   [void]$script:ListJobs.Add($j)
  }
  foreach($j in $script:Active){
-  [void]$list.Items.Add((T "LETÖLTÉS") + " | $($j.Name) | $($j.ProgressText)")
+  [void]$list.Items.Add((T "LETÖLTÉS") + " | $($j.ProgressText) | $($j.Name)")
   [void]$script:ListJobs.Add($j)
  }
  for($ci=$script:CompletedJobs.Count-1;$ci -ge 0;$ci--){
