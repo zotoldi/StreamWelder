@@ -47,7 +47,7 @@
       method: 'POST',
       url: 'http://127.0.0.1:18473/' + (type === 'MP4' ? 'video' : 'm3u8'),
       headers: {'Content-Type':'application/json; charset=utf-8','X-StreamWelder-Key':'56e27ddf197a950fc86787bc38b663ac76d6864f941a38cf'},
-      data: JSON.stringify({url, title, type, referer: type === 'WEBM' ? 'https://videa.hu/' : location.href}),
+      data: JSON.stringify({url, title, type, referer: type === 'WEBM' ? 'https://videa.hu/' : location.href, origin: type === 'WEBM' ? 'https://videa.hu' : location.origin, userAgent: navigator.userAgent}),
       timeout: 1800,
       onload: response => { if (response.status !== 200) console.debug('StreamWelder bridge:', response.status); },
       onerror: () => {},
