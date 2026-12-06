@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>StreamWelder</AssemblyName>
+    <RootNamespace>StreamWelder</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>../../StreamWelder.ico</ApplicationIcon>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <Version>1.2.0</Version>
+    <FileVersion>1.2.0.0</FileVersion>
+    <AssemblyVersion>1.2.0.0</AssemblyVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="../../StreamWelder.ico" Link="StreamWelder.ico" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../StreamWelder.ico')" />
+    <Content Include="../../StreamWelder_logo.png" Link="StreamWelder_logo.png" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../StreamWelder_logo.png')" />
+    <Content Include="../../StreamWelder_Watcher.user.js" Link="StreamWelder_Watcher.user.js" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../StreamWelder_Watcher.user.js')" />
+    <Content Include="../../N_m3u8DL-RE.exe" Link="N_m3u8DL-RE.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../N_m3u8DL-RE.exe')" />
+  </ItemGroup>
+</Project>

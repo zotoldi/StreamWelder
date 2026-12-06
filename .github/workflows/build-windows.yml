@@ -1,10 +1,10 @@
-name: Build StreamWelder (Windows)
+name: Build and publish StreamWelder 1.2
 
 on:
   workflow_dispatch:
   push:
     tags:
-      - "v*"
+      - "v1.2.*"
 
 permissions:
   contents: write
@@ -16,92 +16,74 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v5
 
-      - name: Verify build inputs
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download official N_m3u8DL-RE engine
         shell: pwsh
         run: |
-          $required = @(
-            "StreamWelder.ps1",
-            "StreamWelder_Watcher.user.js",
-            "StreamWelder_Launch.bat"
-          )
-          foreach ($file in $required) {
-            if (-not (Test-Path $file)) {
-              throw "Required build input is missing: $file"
-            }
+          $version = "v0.6.0-beta"
+          $asset = "N_m3u8DL-RE_v0.6.0-beta_win-x64_20260629.zip"
+          $url = "https://github.com/nilaoda/N_m3u8DL-RE/releases/download/$version/$asset"
+          $archive = Join-Path $env:RUNNER_TEMP $asset
+          Invoke-WebRequest -Uri $url -OutFile $archive
+
+          $expectedSha256 = "3825fd42ee502f98a9378f6fdddb2f7822709f521806214f466db6935c950f1a"
+          $actualSha256 = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualSha256 -ne $expectedSha256) {
+            throw "N_m3u8DL-RE archive SHA-256 mismatch: $actualSha256"
           }
 
-      - name: Install PS2EXE
-        shell: pwsh
-        run: |
-          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-          Install-Module ps2exe -Scope CurrentUser -Force
-
-      - name: Build Windows executable
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Path "dist" -Force | Out-Null
-          $params = @{
-            inputFile = "StreamWelder.ps1"
-            outputFile = "dist/StreamWelder.exe"
-            noConsole = $true
-            title = "StreamWelder"
-            version = "1.0.0.0"
-            requireAdmin = $false
+          $extract = Join-Path $env:RUNNER_TEMP "N_m3u8DL-RE"
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $engine = Get-ChildItem -Path $extract -Filter "N_m3u8DL-RE.exe" -File -Recurse | Select-Object -First 1
+          if (-not $engine) {
+            throw "N_m3u8DL-RE.exe was not found in the official Windows x64 archive."
           }
-          if (Test-Path "StreamWelder.ico") {
-            $params.iconFile = "StreamWelder.ico"
-          }
-          Invoke-PS2EXE @params
+          Copy-Item $engine.FullName (Join-Path $env:GITHUB_WORKSPACE "N_m3u8DL-RE.exe")
 
-      - name: Assemble PowerShell and EXE packages
+          $licenseUrl = "https://raw.githubusercontent.com/nilaoda/N_m3u8DL-RE/$version/LICENSE"
+          Invoke-WebRequest -Uri $licenseUrl -OutFile (Join-Path $env:GITHUB_WORKSPACE "N_m3u8DL-RE-LICENSE.txt")
+
+      - name: Publish Windows x64 application
         shell: pwsh
         run: |
-          $common = @(
-            "StreamWelder_Watcher.user.js",
-            "StreamWelder_Launch.bat",
-            "StreamWelder_logo.png",
-            "StreamWelder.png",
-            "StreamWelder.ico",
-            "OLVASSEL.txt",
+          dotnet publish "src/StreamWelder.App/StreamWelder.App.csproj" -c Release -r win-x64 --self-contained true -o "dist/StreamWelder-1.2.0-Windows-x64"
+
+      - name: Assemble release package
+        shell: pwsh
+        run: |
+          $package = "dist/StreamWelder-1.2.0-Windows-x64"
+          $support = @(
             "README.md",
+            "CHANGELOG.md",
             "LICENSE",
-            "CHANGELOG.md"
+            "N_m3u8DL-RE-LICENSE.txt",
+            "StreamWelder_Watcher.user.js",
+            "StreamWelder.ico",
+            "StreamWelder_logo.png",
+            "N_m3u8DL-RE.exe"
           )
-          $exeDir = "dist/StreamWelder-Windows-x64"
-          $psDir = "dist/StreamWelder-PowerShell"
-          New-Item -ItemType Directory -Path $exeDir,$psDir -Force | Out-Null
-
-          Copy-Item "dist/StreamWelder.exe" $exeDir
-          Copy-Item "StreamWelder.ps1" $psDir
-
-          foreach ($file in $common) {
-            if (Test-Path $file) {
-              Copy-Item $file $exeDir
-              Copy-Item $file $psDir
-            }
+          foreach ($file in $support) {
+            if (-not (Test-Path $file)) { throw "Required package file is missing: $file" }
+            Copy-Item $file $package
           }
+          Compress-Archive -Path "$package/*" -DestinationPath "dist/StreamWelder-1.2.0-Windows-x64.zip" -Force
 
-          Compress-Archive -Path "$exeDir/*" -DestinationPath "dist/StreamWelder-1.0.0-Windows-x64.zip" -Force
-          Compress-Archive -Path "$psDir/*" -DestinationPath "dist/StreamWelder-1.0.0-PowerShell.zip" -Force
-
-      - name: Upload build packages
+      - name: Upload release package
         uses: actions/upload-artifact@v6
         with:
-          name: StreamWelder-1.0.0-builds
-          path: |
-            dist/StreamWelder-1.0.0-Windows-x64.zip
-            dist/StreamWelder-1.0.0-PowerShell.zip
+          name: StreamWelder-1.2.0-Windows-x64
+          path: dist/StreamWelder-1.2.0-Windows-x64.zip
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        if: startsWith(github.ref, 'refs/tags/v1.2.')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          target_commitish: main
-          overwrite_files: true
-          files: |
-            dist/StreamWelder-1.0.0-Windows-x64.zip
-            dist/StreamWelder-1.0.0-PowerShell.zip
+          tag_name: ${{ github.ref_name }}
+          files: dist/StreamWelder-1.2.0-Windows-x64.zip
           generate_release_notes: true
