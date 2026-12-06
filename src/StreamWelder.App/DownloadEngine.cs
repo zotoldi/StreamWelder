@@ -115,7 +115,7 @@ internal static class DownloadEngine
         catch { }
     }
 
-    public static void CleanupInterruptedArtifacts(DownloadItem item, string saveDirectory)
+    public static string CleanupInterruptedArtifacts(DownloadItem item, string saveDirectory)
     {
         // Remove the per-task diagnostic log from the application directory.
         try
@@ -127,34 +127,41 @@ internal static class DownloadEngine
 
         DeletePartial(item);
 
-        // N_m3u8DL-RE stores its temporary segments and metadata in a folder
-        // named exactly after --save-name. Delete that exact task folder after process exit.
         if (item.Type == "M3U8" && !string.IsNullOrWhiteSpace(item.WorkDirectory))
         {
-            try
+            var workDirectory = item.WorkDirectory;
+            for (var attempt = 1; attempt <= 10; attempt++)
             {
-                if (Directory.Exists(item.WorkDirectory))
-                    Directory.Delete(item.WorkDirectory, recursive: true);
-            }
-            catch { }
-        }
-        else if (item.StartedAt != default && Directory.Exists(saveDirectory))
-        {
-            try
-            {
-                foreach (var path in Directory.EnumerateFiles(saveDirectory, "*", SearchOption.TopDirectoryOnly))
+                try
                 {
-                    try
+                    if (!Directory.Exists(workDirectory))
+                        return $"Cleanup OK: work folder already gone ({workDirectory})";
+
+                    // N_m3u8DL-RE may mark temporary files read-only. Clear attributes
+                    // before recursive deletion and retry briefly for released file handles.
+                    foreach (var path in Directory.EnumerateFiles(workDirectory, "*", SearchOption.AllDirectories))
                     {
-                        if (Path.GetFileName(path).StartsWith(item.Name, StringComparison.OrdinalIgnoreCase) &&
-                            File.GetLastWriteTime(path) >= item.StartedAt.AddSeconds(-3))
-                            File.Delete(path);
+                        try { File.SetAttributes(path, FileAttributes.Normal); } catch { }
                     }
-                    catch { }
+                    foreach (var path in Directory.EnumerateDirectories(workDirectory, "*", SearchOption.AllDirectories))
+                    {
+                        try { File.SetAttributes(path, FileAttributes.Directory); } catch { }
+                    }
+                    try { File.SetAttributes(workDirectory, FileAttributes.Directory); } catch { }
+
+                    Directory.Delete(workDirectory, recursive: true);
+                    return $"Cleanup OK: deleted M3U8 work folder ({workDirectory})";
+                }
+                catch (Exception ex)
+                {
+                    if (attempt == 10)
+                        return $"CLEANUP FAILED: {workDirectory} | {ex.GetType().Name}: {ex.Message}";
+                    Thread.Sleep(300);
                 }
             }
-            catch { }
         }
+
+        return "Cleanup finished.";
     }
 
     private static string GetUniquePath(string directory, string name, string extension)
