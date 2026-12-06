@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         StreamWelder – M3U8 Watcher
+// @name         StreamWelder – Video Watcher
 // @namespace    streamwelder.m3u8
-// @version      1.5
-// @description  Detects M3U8 URLs and sends the selected link to StreamWelder when copied.
+// @version      1.6
+// @description  Detects M3U8 and direct MP4 URLs and sends selected links to StreamWelder.
 // @author       Chatgpt&Zoli
 // @match        *://*/*
 // @run-at       document-start
@@ -15,7 +15,7 @@
 
 (() => {
   'use strict';
-  const FLAG = '__STREAMWELDER_M3U8_WATCHER_V13__';
+  const FLAG = '__STREAMWELDER_VIDEO_WATCHER_V14__';
   if (window[FLAG]) return;
   window[FLAG] = true;
 
@@ -27,7 +27,7 @@
   const normalize = value => {
     try {
       const u = new URL(value, location.href);
-      return /\.m3u8(?:$|[?#])/i.test(u.href) ? u.href : null;
+      return /\.(?:m3u8|mp4)(?:$|[?#])/i.test(u.href) ? u.href : null;
     } catch { return null; }
   };
   const pageTitle = () => {
@@ -38,11 +38,12 @@
   };
   const sendToStreamWelder = (url, title) => {
     if (typeof GM_xmlhttpRequest !== 'function') return;
+    const type = /\.mp4(?:$|[?#])/i.test(url) ? 'MP4' : 'M3U8';
     GM_xmlhttpRequest({
       method: 'POST',
-      url: 'http://127.0.0.1:18473/m3u8',
+      url: 'http://127.0.0.1:18473/' + (type === 'MP4' ? 'video' : 'm3u8'),
       headers: {'Content-Type':'application/json; charset=utf-8','X-StreamWelder-Key':'56e27ddf197a950fc86787bc38b663ac76d6864f941a38cf'},
-      data: JSON.stringify({url, title}),
+      data: JSON.stringify({url, title, type, referer: location.href}),
       timeout: 1800,
       onload: response => { if (response.status !== 200) console.debug('StreamWelder bridge:', response.status); },
       onerror: () => {},
@@ -53,7 +54,7 @@
     const url = normalize(value);
     if (!url || found.has(url)) return;
     const title = pageTitle();
-    found.set(url, {url, source, title, time: Date.now()});
+    found.set(url, {url, source, title, type: /\.mp4(?:$|[?#])/i.test(url) ? 'MP4' : 'M3U8', time: Date.now()});
     updateUI();
   };
   const scan = () => {
@@ -81,7 +82,7 @@
         throw new Error('clipboard unavailable');
       }
       sendToStreamWelder(url, title);
-      feedbackText('M3U8 link copied and sent to StreamWelder ✓');
+      feedbackText('Video link copied and sent to StreamWelder ✓');
     } catch {
       feedbackText('Copy failed');
     }
@@ -91,7 +92,7 @@
     closeChooser();
     chooser = document.createElement('div'); chooser.id = 'streamwelder-chooser';
     const head = document.createElement('div'); head.className = 'sf-head';
-    head.textContent = `Detected M3U8 links (${found.size})`;
+    head.textContent = `Detected video links (${found.size})`;
     const close = document.createElement('button'); close.className = 'sf-close'; close.textContent = '×';
     close.onclick = closeChooser; head.appendChild(close); chooser.appendChild(head);
     [...found.values()].reverse().forEach((item, index) => {
@@ -112,7 +113,7 @@
       style.textContent = `#streamwelder-float{position:fixed;right:22px;bottom:22px;z-index:2147483647;width:58px;height:58px;border:0;border-radius:50%;background:#df347c;box-shadow:0 5px 22px #0005;display:none;align-items:center;justify-content:center;cursor:pointer;padding:9px}#streamwelder-float img{width:100%;height:100%;object-fit:contain}#streamwelder-count{position:absolute;right:-4px;top:-5px;min-width:20px;height:20px;border-radius:12px;background:#24242b;color:white;font: bold 12px Arial;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid white}#streamwelder-feedback{position:fixed;right:22px;bottom:90px;z-index:2147483647;background:#24242b;color:white;padding:10px 14px;border-radius:10px;font:13px Arial;opacity:0;transform:translateY(6px);transition:.18s;pointer-events:none}#streamwelder-feedback.sf-show{opacity:1;transform:none}#streamwelder-chooser{position:fixed;right:22px;bottom:92px;z-index:2147483647;width:min(360px,calc(100vw - 32px));max-height:55vh;overflow:auto;background:#202128;color:#fff;border:1px solid #555;border-radius:14px;box-shadow:0 8px 32px #0008;padding:10px;font:13px Arial}#streamwelder-chooser .sf-head{font-weight:bold;padding:7px 5px 12px;display:flex;justify-content:space-between;align-items:center}#streamwelder-chooser .sf-close{background:none;color:#fff;border:0;font-size:23px;cursor:pointer}#streamwelder-chooser .sf-choice{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:#30323b;color:white;border:0;border-radius:9px;padding:10px;margin:5px 0;cursor:pointer}#streamwelder-chooser .sf-choice:hover{background:#414451}#streamwelder-chooser .sf-num{background:#df347c;border-radius:50%;width:23px;height:23px;display:grid;place-items:center;flex:none}#streamwelder-chooser .sf-details{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}#streamwelder-chooser small{opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#streamwelder-chooser .sf-copy{color:#ff8fbd;font-weight:bold}`;
       (document.head || document.documentElement).appendChild(style);
       button = document.createElement('button'); button.id = 'streamwelder-float';
-      button.title = 'StreamWelder – M3U8 links'; button.setAttribute('aria-label','StreamWelder M3U8 links');
+      button.title = 'StreamWelder – video links'; button.setAttribute('aria-label','StreamWelder video links');
       const img = document.createElement('img'); img.src = ICON_DATA; img.alt = 'StreamWelder'; button.appendChild(img);
       badge = document.createElement('span'); badge.id = 'streamwelder-count'; button.appendChild(badge);
       button.addEventListener('click', () => {
