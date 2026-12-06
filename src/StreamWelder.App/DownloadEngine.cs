@@ -123,11 +123,29 @@ internal static class DownloadEngine
 
         DeletePartial(item);
 
-        // M3U8 downloads can leave segment/temp files whose names start with the task name.
+        // N_m3u8DL-RE creates a task-named working directory containing
+        // segment folders (for example "0__"), meta JSON files and raw.m3u8.
+        // Remove only directories matching this task and created during this run.
         if (item.StartedAt == default || !Directory.Exists(saveDirectory)) return;
         try
         {
-            foreach (var path in Directory.EnumerateFiles(saveDirectory, "*", SearchOption.AllDirectories))
+            foreach (var directory in Directory.EnumerateDirectories(saveDirectory, "*", SearchOption.TopDirectoryOnly))
+            {
+                try
+                {
+                    var directoryName = Path.GetFileName(directory);
+                    var createdAt = Directory.GetCreationTime(directory);
+                    if (directoryName.StartsWith(item.Name, StringComparison.OrdinalIgnoreCase) &&
+                        createdAt >= item.StartedAt.AddSeconds(-3))
+                    {
+                        Directory.Delete(directory, recursive: true);
+                    }
+                }
+                catch { }
+            }
+
+            // Also remove any loose task-prefixed files left directly in the output folder.
+            foreach (var path in Directory.EnumerateFiles(saveDirectory, "*", SearchOption.TopDirectoryOnly))
             {
                 try
                 {
