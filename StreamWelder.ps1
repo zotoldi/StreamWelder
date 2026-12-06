@@ -335,7 +335,7 @@ function Show-HistoryWindow {
   $cancel=New-Object Windows.Forms.Button;$cancel.Text=(T 'Mégse');$cancel.Location=[Drawing.Point]::new(184,82);$cancel.Size=[Drawing.Size]::new(90,34);$linkForm.Controls.Add($cancel)
   $ok.Add_Click({
    $fresh=$script:historyLinkInput.Text.Trim()
-   if($fresh -notmatch '^https?://.+\.(?:m3u8|mp4)(?:[?#].*)?$'){[Windows.Forms.MessageBox]::Show((T 'Érvényes HTTP(S) M3U8-linket illessz be.'),(T 'Hibás link'))|Out-Null;return}
+   if($fresh -notmatch '^https?://.+\.(?:m3u8|mp4)(?:[?#].*)?$'){[Windows.Forms.MessageBox]::Show((T 'Érvényes HTTP(S) M3U8 vagy MP4 linket illessz be.'),(T 'Hibás link'))|Out-Null;return}
    if(Test-UrlAlreadyQueued $fresh){[Windows.Forms.MessageBox]::Show((T 'Ez a link már szerepel a sorban vagy fut.'),'Duplikált link')|Out-Null;return}
    $jobName=[string]$script:SelectedHistoryRow.Fajlnev
    $retryType=if($fresh -match '(?i)\.mp4(?:[?#].*)?$'){'MP4'}else{'M3U8'}
@@ -417,8 +417,8 @@ $languageSelect.Add_SelectedIndexChanged({
   [Windows.Forms.MessageBox]::Show($languageMessage,$languageCaption,'OK','Information') | Out-Null
  }
 })
-$s=Add-Label (T 'Közvetlen M3U8-linkek letöltése') 24 52 790 25;$s.ForeColor=[Drawing.Color]::FromArgb(190,169,220)
-[void](Add-Label (T 'M3U8-hivatkozás') 24 88 500)
+$s=Add-Label (T 'Közvetlen videólinkek letöltése') 24 52 790 25;$s.ForeColor=[Drawing.Color]::FromArgb(190,169,220)
+[void](Add-Label (T 'M3U8 / MP4 hivatkozás') 24 88 500)
 $urlBox=New-Object Windows.Forms.TextBox;$urlBox.Location=[Drawing.Point]::new(24,114);$urlBox.Size=[Drawing.Size]::new(620,28);$urlBox.BackColor=[Drawing.Color]::FromArgb(30,25,44);$urlBox.ForeColor=[Drawing.Color]::FromArgb(250,244,255);$urlBox.BorderStyle='FixedSingle';$form.Controls.Add($urlBox)
 $paste=Add-Button (T 'Beillesztés') 655 111 165;$paste.Add_Click({try{$urlBox.Text=[Windows.Forms.Clipboard]::GetText()}catch{}})
 $threadsLabel=Add-Label (T 'Szálak videónként') 24 153 150
@@ -486,7 +486,7 @@ $browse.Add_Click({
  }
  $dialog.Dispose()
 })
-$status=Add-Label (T 'M3U8-hivatkozásokat adhatsz a letöltési sorhoz.') 24 548 876 22;$status.ForeColor=[Drawing.Color]::FromArgb(202,184,226)
+$status=Add-Label (T 'M3U8 és közvetlen MP4 videókat adhatsz a letöltési sorhoz.') 24 548 876 22;$status.ForeColor=[Drawing.Color]::FromArgb(202,184,226)
 $overall=New-Object Windows.Forms.ProgressBar;$overall.Location=[Drawing.Point]::new(24,575);$overall.Size=[Drawing.Size]::new(876,18);$overall.Minimum=0;$overall.Maximum=100;$form.Controls.Add($overall)
 $stats=Add-Label "Sor: 0    Fut: 0    Completed: 0    Hiba: 0" 24 600 876 24;$stats.Font=[Drawing.Font]::new('Consolas',9);$stats.ForeColor=[Drawing.Color]::FromArgb(221,190,255)
 [void](Add-Label (T 'Üzenetek / napló') 24 630 200)
@@ -608,12 +608,12 @@ function Get-SafeVideoName($Source,$Job){
   if($m.Success){$candidate=$m.Groups[1].Value}
  }
  if([string]::IsNullOrWhiteSpace($candidate) -or $candidate -match '^(video|hls|index|master|playlist|manifest|media|chunklist)$'){
-  $candidate='m3u8_'+(Get-Date -Format 'yyyyMMdd_HHmmss_fff')
+  $candidate=$(if($Job.Type -eq 'MP4'){'video_'}else{'m3u8_'})+(Get-Date -Format 'yyyyMMdd_HHmmss_fff')
  }
  $candidate=[regex]::Replace($candidate,'[<>:"/\\|?*\x00-\x1F]','_')
 $candidate=$candidate.Trim().TrimEnd('.')
  if($candidate.Length -gt 140){$candidate=$candidate.Substring(0,140).Trim()}
- if([string]::IsNullOrWhiteSpace($candidate)){$candidate='m3u8_'+(Get-Date -Format 'yyyyMMdd_HHmmss_fff')}
+ if([string]::IsNullOrWhiteSpace($candidate)){$candidate=$(if($Job.Type -eq 'MP4'){'video_'}else{'m3u8_'})+(Get-Date -Format 'yyyyMMdd_HHmmss_fff')}
  return $candidate
 }
 function Start-Download($Job,$Source){
@@ -811,7 +811,7 @@ $start.Add_Click({
  if(@($script:Queue | Where-Object {$_.Type -eq 'M3U8'}).Count -gt 0 -and -not(Test-Path $Downloader)){[Windows.Forms.MessageBox]::Show((T 'Másold az N_m3u8DL-RE.exe fájlt a program mappájába!'))|Out-Null;return}
  if($script:Queue.Count -eq 0){return}
  $script:RunStarted=$true;$start.Enabled=$false
- $status.Text=(T 'A közvetlen M3U8-letöltési sor fut.')
+ $status.Text=(T 'A letöltési sor fut.')
  $timer.Start()
 })
 
