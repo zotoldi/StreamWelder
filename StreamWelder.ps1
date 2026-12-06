@@ -123,6 +123,12 @@ $script:Translations = @{
  'Hibatípus: ' = 'Error type: '
  'Javasolt teendő:' = 'Suggested action:'
  'StreamWelder 1.0.0 – M3U8-letöltő' = 'StreamWelder 1.0.0 – M3U8 Downloader'
+ 'Közvetlen videólinkek letöltése' = 'Direct video link download'
+ 'M3U8 / MP4 / WebM hivatkozás' = 'M3U8 / MP4 / WebM URL'
+ 'Sor: ' = 'Queue: '
+ 'Fut: ' = 'Active: '
+ 'Completed: ' = 'Completed: '
+ 'Hiba: ' = 'Errors: '
  'Közvetlen M3U8-linkek letöltése' = 'Download direct M3U8 links'
  'M3U8-hivatkozás' = 'M3U8 URL'
  'Beillesztés' = 'Paste'
@@ -495,7 +501,7 @@ $browse.Add_Click({
 })
 $status=Add-Label (T 'M3U8, MP4 és WebM videókat adhatsz a letöltési sorhoz.') 24 548 876 22;$status.ForeColor=[Drawing.Color]::FromArgb(202,184,226)
 $overall=New-Object Windows.Forms.ProgressBar;$overall.Location=[Drawing.Point]::new(24,575);$overall.Size=[Drawing.Size]::new(876,18);$overall.Minimum=0;$overall.Maximum=100;$form.Controls.Add($overall)
-$stats=Add-Label "Sor: 0    Fut: 0    Completed: 0    Hiba: 0" 24 600 876 24;$stats.Font=[Drawing.Font]::new('Consolas',9);$stats.ForeColor=[Drawing.Color]::FromArgb(221,190,255)
+$stats=Add-Label ((T 'Sor: ') + '0    ' + (T 'Fut: ') + '0    ' + (T 'Completed: ') + '0    ' + (T 'Hiba: ') + '0') 24 600 876 24;$stats.Font=[Drawing.Font]::new('Consolas',9);$stats.ForeColor=[Drawing.Color]::FromArgb(221,190,255)
 [void](Add-Label (T 'Üzenetek / napló') 24 630 200)
 $logBox=New-Object Windows.Forms.TextBox;$logBox.Location=[Drawing.Point]::new(24,654);$logBox.Size=[Drawing.Size]::new(876,130);$logBox.Multiline=$true;$logBox.ReadOnly=$true;$logBox.ScrollBars='Vertical';$logBox.BackColor=[Drawing.Color]::FromArgb(13,11,22);$logBox.ForeColor=[Drawing.Color]::FromArgb(225,214,245);$form.Controls.Add($logBox)
 $threads.Add_SelectedIndexChanged({if($null -ne $threads.SelectedItem){Save-Settings}})
