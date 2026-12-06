@@ -553,7 +553,7 @@ internal sealed class MainForm : Form
             var elapsed = Math.Max(0.1, (now - item.StartedAt).TotalSeconds);
             item.AverageSpeed = $"{(bytes / 1024d / 1024d / elapsed):0.00} MB/s";
             string? percentText = null;
-            if (item.Type is "MP4" or "WEBM" && item.TotalBytes > 0)
+            if ((item.Type is "MP4" or "WEBM") && item.TotalBytes > 0)
             {
                 totalSizeText = $"{item.TotalBytes / 1024d / 1024d:0.00} MB";
                 percentText = $"{Math.Min(100d, bytes * 100d / item.TotalBytes):0.0}%";
