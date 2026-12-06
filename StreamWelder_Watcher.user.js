@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         StreamWelder – Video Watcher
 // @namespace    streamwelder.m3u8
-// @version      1.6
-// @description  Detects M3U8 and direct MP4 URLs and sends selected links to StreamWelder.
+// @version      1.7
+// @description  Detects M3U8, direct MP4 and Videa WebM media URLs and sends selected links to StreamWelder.
 // @author       Chatgpt&Zoli
 // @match        *://*/*
 // @run-at       document-start
@@ -27,7 +27,9 @@
   const normalize = value => {
     try {
       const u = new URL(value, location.href);
-      return /\.(?:m3u8|mp4)(?:$|[?#])/i.test(u.href) ? u.href : null;
+      if (/\.(?:m3u8|mp4|webm)(?:$|[?#])/i.test(u.href)) return u.href;
+      if (/^video[0-9]+\.videa\.hu$/i.test(u.hostname) && /^\/static\//i.test(u.pathname)) return u.href;
+      return null;
     } catch { return null; }
   };
   const pageTitle = () => {
@@ -38,7 +40,7 @@
   };
   const sendToStreamWelder = (url, title) => {
     if (typeof GM_xmlhttpRequest !== 'function') return;
-    const type = /\.mp4(?:$|[?#])/i.test(url) ? 'MP4' : 'M3U8';
+    const type = /\.mp4(?:$|[?#])/i.test(url) ? 'MP4' : (/\.webm(?:$|[?#])/i.test(url) || /^video[0-9]+\.videa\.hu$/i.test(new URL(url).hostname) ? 'WEBM' : 'M3U8');
     GM_xmlhttpRequest({
       method: 'POST',
       url: 'http://127.0.0.1:18473/' + (type === 'MP4' ? 'video' : 'm3u8'),
@@ -54,7 +56,7 @@
     const url = normalize(value);
     if (!url || found.has(url)) return;
     const title = pageTitle();
-    found.set(url, {url, source, title, type: /\.mp4(?:$|[?#])/i.test(url) ? 'MP4' : 'M3U8', time: Date.now()});
+    found.set(url, {url, source, title, type: /\.mp4(?:$|[?#])/i.test(url) ? 'MP4' : (/\.webm(?:$|[?#])/i.test(url) || /^video[0-9]+\.videa\.hu$/i.test(new URL(url).hostname) ? 'WEBM' : 'M3U8'), time: Date.now()});
     updateUI();
   };
   const scan = () => {
