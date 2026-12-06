@@ -81,6 +81,53 @@ internal static class DownloadEngine
         return process;
     }
 
+    public static async Task ProbeTotalBytesAsync(DownloadItem item)
+    {
+        // Some video hosts reject HEAD, so fall back to a one-byte range request.
+        try
+        {
+            using var handler = new HttpClientHandler { AllowAutoRedirect = true };
+            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8) };
+
+            using HttpRequestMessage CreateRequest(HttpMethod method)
+            {
+                var request = new HttpRequestMessage(method, item.Url);
+                request.Headers.TryAddWithoutValidation("User-Agent",
+                    string.IsNullOrWhiteSpace(item.UserAgent) ? UserAgentFallback : item.UserAgent);
+                if (!string.IsNullOrWhiteSpace(item.Referer) && Uri.TryCreate(item.Referer, UriKind.Absolute, out var referer))
+                    request.Headers.Referrer = referer;
+                if (!string.IsNullOrWhiteSpace(item.Origin))
+                    request.Headers.TryAddWithoutValidation("Origin", item.Origin);
+                else if (item.Type == "WEBM" && item.Referer.Contains("videa.hu", StringComparison.OrdinalIgnoreCase))
+                    request.Headers.TryAddWithoutValidation("Origin", "https://videa.hu");
+                return request;
+            }
+
+            long? total = null;
+            using (var head = CreateRequest(HttpMethod.Head))
+            using (var response = await client.SendAsync(head, HttpCompletionOption.ResponseHeadersRead))
+            {
+                if (response.IsSuccessStatusCode)
+                    total = response.Content.Headers.ContentRange?.Length ?? response.Content.Headers.ContentLength;
+            }
+
+            if (total is null or <= 0)
+            {
+                using var range = CreateRequest(HttpMethod.Get);
+                range.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(0, 0);
+                using var response = await client.SendAsync(range, HttpCompletionOption.ResponseHeadersRead);
+                total = response.Content.Headers.ContentRange?.Length;
+            }
+
+            if (total is > 0)
+                Interlocked.Exchange(ref item.TotalBytes, total.Value);
+        }
+        catch
+        {
+            // Progress remains byte/speed-only when the host hides its file size.
+        }
+    }
+
     public static long GetOutputBytes(DownloadItem item, string saveDirectory)
     {
         try
