@@ -500,6 +500,8 @@ internal sealed class MainForm : Form
             {
                 DownloadEngine.Start(item, appDir, settings.SaveDir);
                 active.Add(item);
+                if (item.Type is "MP4" or "WEBM")
+                    _ = DownloadEngine.ProbeTotalBytesAsync(item);
                 logBox.AppendText($"Started {item.Type}: {item.Name}\r\n");
             }
             catch (Exception ex)
@@ -551,6 +553,12 @@ internal sealed class MainForm : Form
             var elapsed = Math.Max(0.1, (now - item.StartedAt).TotalSeconds);
             item.AverageSpeed = $"{(bytes / 1024d / 1024d / elapsed):0.00} MB/s";
             string? percentText = null;
+            if (item.Type is "MP4" or "WEBM" && item.TotalBytes > 0)
+            {
+                totalSizeText = $"{item.TotalBytes / 1024d / 1024d:0.00} MB";
+                percentText = $"{Math.Min(100d, bytes * 100d / item.TotalBytes):0.0}%";
+            }
+
             if (item.Type == "M3U8")
             {
                 // N_m3u8DL-RE emits values like 4.55MBps and -113.56KBps
