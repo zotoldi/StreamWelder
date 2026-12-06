@@ -49,6 +49,20 @@ N_m3u8DL-RE is an unmodified third-party component distributed by its original a
 - DRM-protected content and content protected by other access restrictions are not supported.
 - Only download content you are authorized to access and download under applicable rules.
 
+## Privacy
+
+StreamWelder does not include user analytics or telemetry. Media URLs are processed locally and used to retrieve content requested by the user. The Tampermonkey integration communicates with the desktop application through a local loopback connection on the user's computer. See the [Privacy Policy](PRIVACY.md) for details.
+
+## Code signing
+
+The project is preparing an application to the SignPath Foundation code signing program. Code signing is not yet active for the published 1.2.0 release and is subject to acceptance by the program.
+
+The project's signing process and responsible roles are documented in the [Code Signing Policy](docs/CODE_SIGNING_POLICY.md).
+
+If accepted and signing is enabled, the project will display this attribution on its download pages:
+
+> Free code signing provided by SignPath.io, certificate by SignPath Foundation
+
 ## Bugs and suggestions
 
 Open an issue on [GitHub Issues](https://github.com/zotoldi/StreamWelder/issues) and include the application log whenever possible.
