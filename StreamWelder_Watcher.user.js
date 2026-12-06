@@ -4,6 +4,7 @@
 // @version      1.8
 // @description  Detects M3U8, direct MP4 and Videa WebM media URLs; draggable Link Grabber with saved position.
 // @author       Chatgpt&Zoli
+// @homepageURL  https://github.com/zotoldi/StreamWelder
 // @match        *://*/*
 // @run-at       document-start
 // @grant        GM_setClipboard
