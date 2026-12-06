@@ -46,7 +46,7 @@ internal sealed class MainForm : Form
     {
         settingsPath = Path.Combine(appDir, "StreamWelder.settings.json");
         settings = AppSettings.Load(settingsPath);
-        Text = "StreamWelder 1.2.0 – Video Downloader";
+        Text = Tr("StreamWelder 1.2.0 – Video Downloader", "StreamWelder 1.2.0 – Videóletöltő");
         ClientSize = new Size(914, 792);
         MinimumSize = new Size(930, 830);
         StartPosition = FormStartPosition.CenterScreen;
@@ -92,7 +92,7 @@ internal sealed class MainForm : Form
         downloadTimer.Tick += (_, _) => TickDownloads();
         downloadTimer.Start();
         StartBrowserBridge();
-        status.Text = $"Downloader: {(File.Exists(Path.Combine(appDir, "N_m3u8DL-RE.exe")) ? "M3U8 engine ready" : "M3U8 engine missing (MP4/WebM are ready)")}. Browser bridge: {(bridgeListener is null ? "offline" : "active")}.";
+        status.Text = Tr($"Downloader: {(File.Exists(Path.Combine(appDir, "N_m3u8DL-RE.exe")) ? "M3U8 engine ready" : "M3U8 engine missing (MP4/WebM are ready)")}. Browser bridge: {(bridgeListener is null ? "offline" : "active")}.", $"Letöltő: {(File.Exists(Path.Combine(appDir, "N_m3u8DL-RE.exe")) ? "M3U8 motor kész" : "M3U8 motor hiányzik (MP4/WebM elérhető)")}. Böngészőkapcsolat: {(bridgeListener is null ? "nem aktív" : "aktív")}.");
     }
 
     private void AddHeader()
@@ -100,7 +100,7 @@ internal sealed class MainForm : Form
         AddLabel("StreamWelder", 105, 13, 250, 30, 15F, true);
         AddLabel("1.2.0  |  .NET edition preview", 105, 38, 300, 22, 8.5F, false, MutedColor);
 
-        var langLabel = AddLabel("Language", 610, 16, 75, 24, 8.5F, false, MutedColor);
+        var langLabel = AddLabel(Tr("Language", "Nyelv"), 610, 16, 75, 24, 8.5F, false, MutedColor);
         language.Location = new Point(685, 12);
         language.Size = new Size(125, 30);
         language.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -122,20 +122,20 @@ internal sealed class MainForm : Form
 
     private void AddDownloadEntry()
     {
-        AddLabel("DIRECT VIDEO LINKS", 24, 62, 790, 20, 9F, true, MutedColor);
+        AddLabel(Tr("DIRECT VIDEO LINKS", "KÖZVETLEN VIDEÓLINKEK"), 24, 62, 790, 20, 9F, true, MutedColor);
         AddLabel("M3U8 / MP4 / WebM URL", 24, 88, 500);
         urlBox.Location = new Point(24, 114);
         urlBox.Size = new Size(620, 28);
         StyleField(urlBox);
         Controls.Add(urlBox);
-        var paste = AddButton("Paste", 655, 111, 165, 32);
+        var paste = AddButton(Tr("Paste", "Beillesztés"), 655, 111, 165, 32);
         paste.Click += (_, _) =>
         {
             try { if (Clipboard.ContainsText()) urlBox.Text = Clipboard.GetText(); }
             catch { }
         };
 
-        AddLabel("Threads per video", 24, 153, 150);
+        AddLabel(Tr("Threads per video", "Szálak videónként"), 24, 153, 150);
         threads.Location = new Point(24, 178);
         threads.Size = new Size(130, 28);
         threads.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -143,7 +143,7 @@ internal sealed class MainForm : Form
         threads.Items.AddRange(["10", "16", "20", "24"]);
         Controls.Add(threads);
 
-        AddLabel("Parallel", 180, 153, 112);
+        AddLabel(Tr("Parallel", "Párhuzamos"), 180, 153, 112);
         parallel.Location = new Point(180, 178);
         parallel.Size = new Size(90, 28);
         parallel.Minimum = 1;
@@ -151,15 +151,15 @@ internal sealed class MainForm : Form
         StyleField(parallel);
         Controls.Add(parallel);
 
-        var add = AddButton("Add video", 300, 172, 155, 38);
+        var add = AddButton(Tr("Add video", "Videó hozzáadása"), 300, 172, 155, 38);
         add.Click += (_, _) => AddUrl(urlBox.Text);
-        var up = AddButton("Up", 470, 172, 70, 38);
+        var up = AddButton(Tr("Up", "Fel"), 470, 172, 70, 38);
         up.Click += (_, _) => MoveSelected(-1);
-        var down = AddButton("Down", 548, 172, 70, 38);
+        var down = AddButton(Tr("Down", "Le"), 548, 172, 70, 38);
         down.Click += (_, _) => MoveSelected(1);
-        var remove = AddButton("Remove task", 635, 172, 145, 38);
+        var remove = AddButton(Tr("Remove task", "Feladat törlése"), 635, 172, 145, 38);
         remove.Click += (_, _) => RemoveSelected();
-        var clear = AddButton("Clear queue", 785, 172, 105, 38);
+        var clear = AddButton(Tr("Clear queue", "Lista ürítése"), 785, 172, 105, 38);
         clear.Click += (_, _) =>
         {
             var count = completed.Count;
@@ -171,7 +171,7 @@ internal sealed class MainForm : Form
 
     private void AddQueue()
     {
-        AddLabel("DOWNLOAD QUEUE  /  ACTIVE TASKS", 24, 226, 420, 20, 9F, true, MutedColor);
+        AddLabel(Tr("DOWNLOAD QUEUE  /  ACTIVE TASKS", "LETÖLTÉSI SOR  /  AKTÍV FELADATOK"), 24, 226, 420, 20, 9F, true, MutedColor);
         taskList.Location = new Point(24, 252);
         taskList.Size = new Size(876, 170);
         taskList.BackColor = PanelColor;
@@ -183,7 +183,7 @@ internal sealed class MainForm : Form
         taskList.DrawItem += DrawTaskItem;
         Controls.Add(taskList);
 
-        autoStart.Text = "Start automatically when a task arrives";
+        autoStart.Text = Tr("Start automatically when a task arrives", "Automatikus indítás új feladat érkezésekor");
         autoStart.Location = new Point(24, 430);
         autoStart.Size = new Size(380, 26);
         autoStart.Checked = settings.AutoStart;
@@ -196,18 +196,18 @@ internal sealed class MainForm : Form
 
     private void AddActions()
     {
-        startButton = AddButton("START QUEUE", 24, 470, 190, 42);
+        startButton = AddButton(Tr("START QUEUE", "SOR INDÍTÁSA"), 24, 470, 190, 42);
         startButton.BackColor = Color.FromArgb(119, 42, 190);
         startButton.FlatAppearance.BorderColor = Color.FromArgb(207, 104, 255);
         startButton.Click += (_, _) => StartQueue();
 
-        var open = AddButton("Open folder", 225, 470, 150, 42);
+        var open = AddButton(Tr("Open folder", "Mappa megnyitása"), 225, 470, 150, 42);
         open.Click += (_, _) =>
         {
             if (Directory.Exists(settings.SaveDir))
                 Process.Start(new ProcessStartInfo("explorer.exe", $"\"{settings.SaveDir}\"") { UseShellExecute = true });
         };
-        var browse = AddButton("Output folder…", 385, 470, 150, 42);
+        var browse = AddButton(Tr("Output folder…", "Kimeneti mappa…"), 385, 470, 150, 42);
         browse.Click += (_, _) =>
         {
             using var dialog = new FolderBrowserDialog { SelectedPath = settings.SaveDir, ShowNewFolderButton = true };
@@ -218,18 +218,18 @@ internal sealed class MainForm : Form
                 SaveSettings();
             }
         };
-        var topmost = AddButton(TopMost ? "Always on top: ON" : "Always on top: OFF", 545, 470, 170, 42);
+        var topmost = AddButton(TopMost ? Tr("Always on top: ON", "Mindig felül: BE") : Tr("Always on top: OFF", "Mindig felül: KI"), 545, 470, 170, 42);
         topmost.Click += (_, _) =>
         {
             TopMost = !TopMost;
             settings.TopMost = TopMost;
-            topmost.Text = TopMost ? "Always on top: ON" : "Always on top: OFF";
+            topmost.Text = TopMost ? Tr("Always on top: ON", "Mindig felül: BE") : Tr("Always on top: OFF", "Mindig felül: KI");
             SaveSettings();
         };
-        var history = AddButton("History", 730, 470, 100, 42);
-        history.Click += (_, _) => MessageBox.Show("History migration is planned for the next stage.", "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        var history = AddButton(Tr("History", "Előzmények"), 730, 470, 100, 42);
+        history.Click += (_, _) => MessageBox.Show(Tr("History migration is planned for the next stage.", "Az előzmények funkció átültetése egy későbbi frissítésben érkezik."), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-        AddLabel("Output folder:", 24, 518, 95, 24);
+        AddLabel(Tr("Output folder:", "Mentési mappa:"), 24, 518, 95, 24);
         pathValue.Text = settings.SaveDir;
         pathValue.Location = new Point(120, 518);
         pathValue.Size = new Size(780, 24);
@@ -239,7 +239,7 @@ internal sealed class MainForm : Form
 
     private void AddStatusArea()
     {
-        status.Text = "The .NET interface preview is running. Download engine is not connected yet.";
+        status.Text = Tr("The .NET interface preview is running. Download engine is not connected yet.", "A .NET kezelőfelület előnézete fut. A letöltőmotor még nincs csatlakoztatva.");
         status.Location = new Point(24, 548);
         status.Size = new Size(876, 22);
         status.ForeColor = Color.FromArgb(202, 184, 226);
@@ -251,14 +251,14 @@ internal sealed class MainForm : Form
         overall.Maximum = 100;
         Controls.Add(overall);
 
-        stats.Text = "Queue: 0    Active: 0    Completed: 0    Errors: 0";
+        stats.Text = Tr("Queue: 0    Active: 0    Completed: 0    Errors: 0", "Várólista: 0    Aktív: 0    Kész: 0    Hibák: 0");
         stats.Location = new Point(24, 600);
         stats.Size = new Size(876, 24);
         stats.Font = new Font("Consolas", 9F);
         stats.ForeColor = Color.FromArgb(221, 190, 255);
         Controls.Add(stats);
 
-        AddLabel("Messages / log", 24, 630, 200);
+        AddLabel(Tr("Messages / log", "Üzenetek / napló"), 24, 630, 200);
         logBox.Location = new Point(24, 654);
         logBox.Size = new Size(876, 130);
         logBox.Multiline = true;
@@ -380,15 +380,15 @@ internal sealed class MainForm : Form
         }
         taskList.EndUpdate();
 
-        stats.Text = $"Queue: {queue.Count}    Active: {active.Count}    Completed: {completed.Count(x => x.State == "Completed")}    Errors: {failedCount}";
+        stats.Text = Tr($"Queue: {queue.Count}    Active: {active.Count}    Completed: {completed.Count(x => x.State == "Completed")}    Errors: {failedCount}", $"Várólista: {queue.Count}    Aktív: {active.Count}    Kész: {completed.Count(x => x.State == "Completed")}    Hibák: {failedCount}");
         if (active.Count > 0)
         {
             var current = string.Join("  |  ", active.Select(x => $"{x.Name}: {x.ProgressText}"));
-            status.Text = $"Downloading: {current}";
+            status.Text = Tr($"Downloading: {current}", $"Letöltés: {current}");
         }
         else if (queue.Count > 0)
         {
-            status.Text = $"Waiting in queue: {queue.Count}";
+            status.Text = Tr($"Waiting in queue: {queue.Count}", $"Várakozik a sorban: {queue.Count}");
         }
     }
 
@@ -411,7 +411,7 @@ internal sealed class MainForm : Form
         e.DrawFocusRectangle();
     }
 
-    private Label AddLabel(string text, int x, int y, int width, int height = 24, float size = 9F, bool bold = false, Color? color = null)
+    private string Tr(string english, string hungarian) => settings.Language == "hu" ? hungarian : english;\n\n    private Label AddLabel(string text, int x, int y, int width, int height = 24, float size = 9F, bool bold = false, Color? color = null)
     {
         var label = new Label
         {
@@ -486,7 +486,7 @@ internal sealed class MainForm : Form
         if (queue.Count == 0) return;
         runStarted = true;
         startButton.Enabled = false;
-        status.Text = "Download queue is running.";
+        status.Text = Tr("Download queue is running.", "A letöltési sor fut.");
         StartAvailableDownloads();
     }
 
@@ -656,7 +656,7 @@ internal sealed class MainForm : Form
         {
             runStarted = false;
             startButton.Enabled = true;
-            status.Text = "The entire queue has finished.";
+            status.Text = Tr("The entire queue has finished.", "A teljes letöltési sor befejeződött.");
         }
     }
 
