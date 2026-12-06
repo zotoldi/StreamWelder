@@ -96,7 +96,7 @@ internal sealed class MainForm : Form
                 "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Information);
         };
         Controls.Add(language);
-        var github = AddButton("GitHub", 835, 12, 65, 32);
+        var github = AddButton("GitHub", 820, 12, 80, 32);
         github.Click += (_, _) => OpenUrl("https://github.com/zotoldi/StreamWelder");
     }
 
