@@ -9,9 +9,9 @@ function classify(url) {
   try {
     const parsed = new URL(url);
     const path = parsed.pathname.toLowerCase();
-    if (/\\.mp4$/.test(path)) return "MP4";
-    if (/\\.webm$/.test(path) || /^video\\d+\\.videa\\.hu$/i.test(parsed.hostname)) return "WEBM";
-    if (/\\.m3u8$/.test(path) || /m3u8/i.test(path)) return "M3U8";
+    if (/\.mp4$/.test(path)) return "MP4";
+    if (/\.webm$/.test(path) || /^video\d+\.videa\.hu$/i.test(parsed.hostname)) return "WEBM";
+    if (/\.m3u8$/.test(path) || /m3u8/i.test(path)) return "M3U8";
   } catch { /* Ignore malformed URLs. */ }
   return null;
 }
@@ -36,7 +36,7 @@ async function sendToApp(item) {
   if (!response.ok) throw new Error("Bridge returned HTTP " + response.status);
 }
 
-chrome.webRequest.onBeforeRequest.addListener(async details => {
+async function handleRequest(details) {
   if (details.tabId < 0 || !details.url || details.url.startsWith(BRIDGE_URL)) return;
   const type = classify(details.url);
   if (!type) return;
@@ -73,6 +73,10 @@ chrome.webRequest.onBeforeRequest.addListener(async details => {
   } catch (error) {
     console.debug("StreamWelder bridge is unavailable:", error.message);
   }
+}
+
+chrome.webRequest.onBeforeRequest.addListener(details => {
+  void handleRequest(details);
 }, { urls: ["<all_urls>"] });
 
 chrome.runtime.onInstalled.addListener(() => {
