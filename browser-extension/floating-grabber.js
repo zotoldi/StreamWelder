@@ -141,10 +141,10 @@ function render() {
 async function sync() {
   const [response, config] = await Promise.all([
     chrome.runtime.sendMessage({ action: "getTabMedia" }),
-    chrome.storage.local.get({ enabled: true })
+    chrome.storage.local.get({ enabled: true, showFloatingGrabber: true })
   ]);
   items = response?.items || [];
-  host.style.display = config.enabled ? "" : "none";
+  host.style.display = config.enabled && config.showFloatingGrabber ? "" : "none";
   render();
 }
 
@@ -226,7 +226,7 @@ chrome.runtime.onMessage.addListener(message => {
 });
 
 chrome.storage.onChanged.addListener(changes => {
-  if (changes.enabled) void sync();
+  if (changes.enabled || changes.showFloatingGrabber) void sync();
 });
 
 void (async () => {
