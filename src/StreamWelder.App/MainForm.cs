@@ -326,7 +326,7 @@ internal sealed class MainForm : Form
             if (answer != DialogResult.Yes) return;
             try { if (selected.Process is { HasExited: false } process) { process.Kill(true); process.WaitForExit(3000); } } catch { }
             selected.Process?.Dispose();
-            DownloadEngine.DeletePartial(selected);
+            DownloadEngine.CleanupInterruptedArtifacts(selected, settings.SaveDir);
             active.Remove(selected);
             selected.State = "Cancelled";
             selected.ProgressText = "Cancelled";
@@ -511,30 +511,45 @@ internal sealed class MainForm : Form
             }
             var elapsed = Math.Max(0.1, (now - item.StartedAt).TotalSeconds);
             item.AverageSpeed = $"{(bytes / 1024d / 1024d / elapsed):0.00} MB/s";
-            item.ProgressText = bytes > 0 ? $"{bytes / 1024d / 1024d:0.00} MB | {item.CurrentSpeed} | Avg {item.AverageSpeed}" : item.CurrentSpeed;
-            if (item.Type == "M3U8" && !string.IsNullOrWhiteSpace(item.LogPath) && File.Exists(item.LogPath))
+            string? percentText = null;
+            if (item.Type == "M3U8")
             {
-                try
+                var speedMatch = Regex.Match(item.LatestConsoleLine,
+                    @"(?<value>\d+(?:[.,]\d+)?)\s*(?<unit>KiB|MiB|GiB|KB|MB|GB)/s",
+                    RegexOptions.IgnoreCase);
+                if (speedMatch.Success &&
+                    double.TryParse(speedMatch.Groups["value"].Value.Replace(',', '.'),
+                        System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out var value))
                 {
-                    var tail = File.ReadLines(item.LogPath).TakeLast(30).ToArray();
-                    var match = Regex.Matches(string.Join("\n", tail), @"(\d+(?:[.,]\d+)?)%");
-                    if (match.Count > 0) item.ProgressText = $"{match[^1].Groups[1].Value}% | {item.CurrentSpeed}";
-                    var speedMatch = Regex.Match(item.LatestConsoleLine, @"(?<value>\d+(?:[.,]\d+)?)\s*(?<unit>KiB|MiB|GiB|KB|MB|GB)/s", RegexOptions.IgnoreCase);
-                    if (speedMatch.Success)
+                    var unit = speedMatch.Groups["unit"].Value.ToUpperInvariant();
+                    var mb = unit switch
                     {
-                        var value = double.Parse(speedMatch.Groups["value"].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture);
-                        var unit = speedMatch.Groups["unit"].Value.ToUpperInvariant();
-                        var mb = unit switch
-                        {
-                            "KIB" or "KB" => value / 1024d,
-                            "GIB" or "GB" => value * 1024d,
-                            _ => value
-                        };
-                        item.CurrentSpeed = $"{mb:0.00} MB/s";
-                    }
+                        "KIB" or "KB" => value / 1024d,
+                        "GIB" or "GB" => value * 1024d,
+                        _ => value
+                    };
+                    item.CurrentSpeed = $"{mb:0.00} MB/s";
                 }
-                catch { }
+
+                if (!string.IsNullOrWhiteSpace(item.LogPath) && File.Exists(item.LogPath))
+                {
+                    try
+                    {
+                        var tail = File.ReadLines(item.LogPath).TakeLast(30).ToArray();
+                        var match = Regex.Matches(string.Join("\n", tail), @"(\d+(?:[.,]\d+)?)%");
+                        if (match.Count > 0) percentText = match[^1].Groups[1].Value + "%";
+                    }
+                    catch { }
+                }
             }
+
+            // Build the visible text only after updating the speed from the downloader output.
+            item.ProgressText = percentText is not null
+                ? $"{percentText} | {item.CurrentSpeed}"
+                : bytes > 0
+                    ? $"{bytes / 1024d / 1024d:0.00} MB | {item.CurrentSpeed} | Avg {item.AverageSpeed}"
+                    : item.CurrentSpeed;
             if (item.Process is { HasExited: true } process)
             {
                 var exitCode = process.ExitCode;
@@ -554,7 +569,7 @@ internal sealed class MainForm : Form
                     failedCount++;
                     item.ProgressText = $"Exit code {exitCode}";
                     item.FailureDetails = ReadLogTail(item.LogPath);
-                    DownloadEngine.DeletePartial(item);
+                    DownloadEngine.CleanupInterruptedArtifacts(item, settings.SaveDir);
                     logBox.AppendText($"FAILED: {item.Name} (exit {exitCode})\r\n{item.FailureDetails}\r\n");
                     SaveHistory(item, "Hiba");
                 }
@@ -666,8 +681,12 @@ internal sealed class MainForm : Form
             foreach (var item in active)
             {
                 try { if (item.Process is { HasExited: false } process) process.Kill(true); } catch { }
+                try { item.Process?.WaitForExit(3000); } catch { }
                 item.Process?.Dispose();
+                DownloadEngine.CleanupInterruptedArtifacts(item, settings.SaveDir);
             }
+            foreach (var item in queue)
+                DownloadEngine.CleanupInterruptedArtifacts(item, settings.SaveDir);
         }
         else
         {
