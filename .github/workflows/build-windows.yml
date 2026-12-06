@@ -70,6 +70,10 @@ jobs:
             if (-not (Test-Path $file)) { throw "Required package file is missing: $file" }
             Copy-Item $file $package
           }
+          if (-not (Test-Path "browser-extension/manifest.json")) {
+            throw "Browser extension manifest is missing."
+          }
+          Copy-Item "browser-extension" $package -Recurse
           Compress-Archive -Path "$package/*" -DestinationPath "dist/StreamWelder-1.2.0-Windows-x64.zip" -Force
 
       - name: Upload release package
