@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StreamWelder – Tampermonkey telepítési útmutató</title>
+<style>
+:root{color-scheme:dark;--bg:#11101a;--panel:#1b1928;--accent:#a78bfa;--text:#f4f1fb;--muted:#b8b1c9;--line:#39334d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Segoe UI",Arial,sans-serif}
+header{padding:42px 22px;background:linear-gradient(135deg,#24183d,#171525);border-bottom:1px solid var(--line)}
+main{max-width:850px;margin:0 auto;padding:28px 20px 60px}header>div{max-width:850px;margin:auto}
+h1{font-size:clamp(28px,5vw,40px);margin:0 0 8px}h2{font-size:22px;margin:0 0 12px;color:var(--accent)}
+p{margin:8px 0 14px}.sub,.muted{color:var(--muted)}.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin:18px 0}
+.num{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#171321;font-weight:800;margin-right:8px}
+a{color:#c4b5fd} .button{display:inline-block;background:#8b5cf6;color:white;text-decoration:none;padding:10px 15px;border-radius:9px;font-weight:650;margin:6px 0}
+code{background:#100e18;border:1px solid var(--line);border-radius:5px;padding:2px 6px;overflow-wrap:anywhere}
+.note{border-left:3px solid var(--accent);padding:10px 14px;background:#211b31;border-radius:0 8px 8px 0;margin:14px 0}
+footer{color:var(--muted);font-size:13px;margin-top:30px}
+</style></head>
+<body>
+<header><div><h1>StreamWelder</h1><p class="sub">Tampermonkey telepítési útmutató · Chrome · Windows</p><p>Állítsd be egyszer a böngészőintegrációt, és a Link Grabber már át tudja adni a felismert videólinkeket a StreamWeldernek.</p></div></header>
+<main>
+<div class="step"><h2>Mire lesz szükséged?</h2><p>Google Chrome böngészőre, internetkapcsolatra, valamint a StreamWelder csomagban található <code>StreamWelder_Watcher.user.js</code> fájlra.</p><p class="muted">A Tampermonkey egy böngészőbővítmény, amely felhasználói szkripteket futtat. A Link Grabber ezen keresztül működik.</p></div>
+<section class="step"><h2><span class="num">1</span>Tampermonkey telepítése</h2>
+<p>Nyisd meg a Chrome Web Store Tampermonkey oldalát:</p>
+<a class="button" href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">Tampermonkey megnyitása a Chrome Web Store-ban</a>
+<p>Kattints a <b>Hozzáadás a Chrome-hoz</b> gombra, majd erősítsd meg a telepítést. Ha elkészült, a Tampermonkey megjelenik a Chrome bővítményei között.</p>
+</section>
+<section class="step"><h2><span class="num">2</span>StreamWelder Link Grabber telepítése</h2>
+<p>Kattints az alábbi gombra. A Tampermonkey megnyitja a szkript telepítési oldalát:</p>
+<a class="button" href="https://raw.githubusercontent.com/zotoldi/StreamWelder/main/StreamWelder_Watcher.user.js" target="_blank" rel="noopener">Link Grabber telepítése</a>
+<p>A megjelenő Tampermonkey oldalon kattints a <b>Telepítés</b> gombra. A telepítés után a szkript megjelenik a Tampermonkey vezérlőpultján.</p>
+<div class="note"><b>Fontos:</b> a telepítés előtt ellenőrizd, hogy a szkript neve StreamWelder Watcher. Csak megbízható forrásból származó szkripteket telepíts.</div>
+</section>
+<section class="step"><h2><span class="num">3</span>Saját scriptek engedélyezése Chrome-ban</h2>
+<p>Ez a lépés fontos: ha ez a beállítás ki van kapcsolva, a Link Grabber nem biztos, hogy megfelelően fut.</p>
+<ol>
+<li>Írd be a Chrome címsorába: <code>chrome://extensions/</code></li>
+<li>Keresd meg a <b>Tampermonkey</b> bővítményt.</li>
+<li>Kattints a <b>Részletek</b> gombra.</li>
+<li>Keresd meg a <b>Saját scriptek engedélyezése</b> (Allow User Scripts) kapcsolót, és kapcsold be.</li>
+</ol>
+<a class="button" href="chrome://extensions/" >Chrome bővítmények megnyitása</a>
+<div class="note">A kapcsoló neve vagy elhelyezkedése a Chrome verziójától és a böngésző nyelvétől függően kissé eltérhet.</div>
+</section>
+<section class="step"><h2><span class="num">4</span>Első indítás és ellenőrzés</h2>
+<ol><li>Frissítsd a videót tartalmazó weboldalt.</li><li>Nyisd meg a Tampermonkey ikonját, és ellenőrizd, hogy a StreamWelder Watcher aktív-e az oldalon.</li><li>Ha a Link Grabber felismer egy támogatott videólinket, add át a StreamWeldernek.</li></ol>
+<p>Ha nem jelenik meg videólink, próbálj meg egy másik oldalt vagy videót. Nem minden weboldal teszi hozzáférhetővé a média URL-jét.</p>
+</section>
+<section class="step"><h2>Hibaelhárítás</h2>
+<ul><li><b>Nem fut a szkript:</b> ellenőrizd, hogy a Tampermonkey engedélyezve van-e, és a Saját scriptek engedélyezése be van-e kapcsolva.</li><li><b>Nem jelenik meg videólink:</b> frissítsd az oldalt, és ellenőrizd, hogy a StreamWelder Watcher aktív-e.</li><li><b>A StreamWelder nem kapja meg a linket:</b> indítsd el a StreamWeldert, majd próbáld újra az átadást.</li></ul>
+</section>
+<footer>StreamWelder · FORGED TOGETHER. · A felület és a böngésző beállításai frissítésekkel változhatnak.</footer>
+</main></body></html>
