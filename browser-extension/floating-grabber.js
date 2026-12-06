@@ -36,7 +36,11 @@ shadow.innerHTML = `
 (document.documentElement || document).append(host);
 const fab = shadow.querySelector(".fab");
 const panel = shadow.querySelector(".panel");
-const list = shadow.querySelector(".list");\nconst feedback = shadow.querySelector(".feedback");\nlet feedbackTimer = null;\nfunction showFeedback(message) { feedback.textContent = message; clearTimeout(feedbackTimer); feedbackTimer = setTimeout(() => { feedback.textContent = ""; }, 1400); }\nasync function copyWithFeedback(button, value, originalLabel) { const ok = await copy(value); showFeedback(ok ? "Copied to clipboard" : "Copy failed"); button.textContent = ok ? "Copied!" : "Try again"; setTimeout(() => { if (button.isConnected) button.textContent = originalLabel; }, 1200); }
+const list = shadow.querySelector(".list");
+const feedback = shadow.querySelector(".feedback");
+let feedbackTimer = null;
+function showFeedback(message) { feedback.textContent = message; clearTimeout(feedbackTimer); feedbackTimer = setTimeout(() => { feedback.textContent = ""; }, 1400); }
+async function copyWithFeedback(button, value, originalLabel) { const ok = await copy(value); showFeedback(ok ? "Copied to clipboard" : "Copy failed"); button.textContent = ok ? "Copied!" : "Try again"; setTimeout(() => { if (button.isConnected) button.textContent = originalLabel; }, 1200); }
 shadow.querySelector("img").src = chrome.runtime.getURL("icons/StreamWelder.png");
 
 let items = [];
