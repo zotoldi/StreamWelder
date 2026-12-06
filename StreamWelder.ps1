@@ -425,7 +425,7 @@ $threadsLabel=Add-Label (T 'Szálak videónként') 24 153 150
 $threads=New-Object Windows.Forms.ComboBox;$threads.Location=[Drawing.Point]::new(24,178);$threads.Size=[Drawing.Size]::new(130,28);$threads.DropDownStyle='DropDownList';$threads.BackColor=[Drawing.Color]::FromArgb(30,25,44);$threads.ForeColor=[Drawing.Color]::FromArgb(250,244,255);[void]$threads.Items.AddRange(@('10','16','20','24'));$threads.SelectedItem=$SavedThreads;$form.Controls.Add($threads)
 $parallelLabel=Add-Label (T 'Párhuzamos db') 180 153 112
 $parallel=New-Object Windows.Forms.NumericUpDown;$parallel.Location=[Drawing.Point]::new(180,178);$parallel.Size=[Drawing.Size]::new(90,28);$parallel.Minimum=1;$parallel.Maximum=8;$parallel.Value=$SavedParallel;$parallel.BackColor=[Drawing.Color]::FromArgb(30,25,44);$parallel.ForeColor=[Drawing.Color]::FromArgb(250,244,255);$form.Controls.Add($parallel)
-$addDirect=Add-Button (T 'M3U8 hozzáadása') 300 172 155 38
+$addDirect=Add-Button (T 'Videó hozzáadása') 300 172 155 38
 $moveUp=Add-Button (T 'Fel') 470 172 70 38
 $moveDown=Add-Button (T 'Le') 548 172 70 38
 $remove=Add-Button (T 'Feladat törlése') 635 172 145 38
@@ -806,10 +806,20 @@ $remove.Add_Click({
   Add-History $job (T 'Megszakítva') 0
   [void]$script:CompletedJobs.Add($job);while($script:CompletedJobs.Count -gt 10){$script:CompletedJobs.RemoveAt(0)}
   $logBox.AppendText("Download cancelled: $($job.Name)`r`n")
+ }elseif($script:CompletedJobs.Contains($job)){
+  [void]$script:CompletedJobs.Remove($job)
+  $logBox.AppendText("Task removed from list: $($job.Name)`r`n")
  }
  Refresh-View
 })
-$clear.Add_Click({$script:Queue.Clear();Refresh-View})
+$clear.Add_Click({
+ $queuedCount=$script:Queue.Count
+ $completedCount=$script:CompletedJobs.Count
+ $script:Queue.Clear()
+ $script:CompletedJobs.Clear()
+ $logBox.AppendText("Cleared $queuedCount queued and $completedCount completed/failed tasks from the list. Active downloads were left untouched.`r`n")
+ Refresh-View
+})
 $start.Add_Click({
  if(@($script:Queue | Where-Object {$_.Type -eq 'M3U8'}).Count -gt 0 -and -not(Test-Path $Downloader)){[Windows.Forms.MessageBox]::Show((T 'Másold az N_m3u8DL-RE.exe fájlt a program mappájába!'))|Out-Null;return}
  if($script:Queue.Count -eq 0){return}
@@ -875,7 +885,7 @@ $timer.Add_Tick({try{
    $next=$script:Queue[0];$script:Queue.RemoveAt(0)
    $directSource=[pscustomobject]@{url=$next.Url;title=$next.Title;referer=$next.Referer}
    Start-Download $next $directSource
-   $logBox.AppendText("M3U8 download started: $($next.Name)`r`n")
+   $logBox.AppendText("$($next.Type) download started: $($next.Name)`r`n")
   }
  Refresh-View;$total=$script:Completed+$script:Failed+$script:Queue.Count+$script:Active.Count;$done=$script:Completed+$script:Failed;if($total -gt 0){$overall.Value=[math]::Min(100,[int](100*$done/$total))}
  if($script:RunStarted -and $script:Queue.Count -eq 0 -and $script:Active.Count -eq 0 ){$timer.Stop();$start.Enabled=$true;$script:RunStarted=$false;$status.Text=(T 'A teljes sor feldolgozása befejeződött.');$overall.Value=100}
