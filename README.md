@@ -17,16 +17,24 @@ A StreamWelder egy Windows 10/11 rendszerre készült, natív .NET 10 WinForms v
 
 - Windows 10 vagy Windows 11, 64 bites rendszer
 - Tampermonkey a támogatott böngészőben a Link Grabber használatához
-- M3U8-letöltésekhez külön az N_m3u8DL-RE Windows x64 motor
+
+Az N_m3u8DL-RE Windows x64 motor a StreamWelder csomag részeként érkezik, így külön letöltésre nincs szükség.
 
 ## Telepítés
 
 1. Csomagold ki a StreamWelder 1.2.0 Windows x64 ZIP-et egy írható mappába.
 2. Indítsd el a `StreamWelder.exe` fájlt.
-3. M3U8-letöltésekhez töltsd le az N_m3u8DL-RE Windows x64 kiadását az [hivatalos Releases oldalról](https://github.com/nilaoda/N_m3u8DL-RE/releases), majd másold az `N_m3u8DL-RE.exe` fájlt a `StreamWelder.exe` mellé.
-4. Telepítsd a csomagban található `StreamWelder_Watcher.user.js` fájlt a Tampermonkeybe.
+3. Telepítsd a csomagban található `StreamWelder_Watcher.user.js` fájlt a Tampermonkeybe.
 
-A közvetlen MP4 és WEBM letöltéshez nem szükséges az N_m3u8DL-RE motor. A beállítások a program mappájában tárolódnak, ezért első indításkor olyan helyre csomagold ki, ahová a felhasználód írhat.
+A közvetlen MP4 és WEBM letöltéshez és az M3U8/HLS motorhoz sem szükséges külön telepítés. A beállítások a program mappájában tárolódnak, ezért olyan helyre csomagold ki, ahová a felhasználód írhat.
+
+## Külső komponensek és licencek
+
+A StreamWelder az alábbi, külön fejlesztésű komponenst tartalmazza:
+
+- **N_m3u8DL-RE v0.6.0-beta** – készítő: nilaoda. Eredeti projekt: [GitHub](https://github.com/nilaoda/N_m3u8DL-RE). MIT licenc; a teljes licencszöveg a csomagban található `N_m3u8DL-RE-LICENSE.txt` fájlban.
+
+Az N_m3u8DL-RE a saját szerzője által biztosított, változatlan külső komponens. A StreamWelder projekt nem állítja, hogy annak szerzője vagy karbantartója lenne.
 
 ## Ismert korlátozások
 

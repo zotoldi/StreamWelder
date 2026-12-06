@@ -21,6 +21,32 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Download official N_m3u8DL-RE engine
+        shell: pwsh
+        run: |
+          $version = "v0.6.0-beta"
+          $asset = "N_m3u8DL-RE_v0.6.0-beta_win-x64_20260629.zip"
+          $url = "https://github.com/nilaoda/N_m3u8DL-RE/releases/download/$version/$asset"
+          $archive = Join-Path $env:RUNNER_TEMP $asset
+          Invoke-WebRequest -Uri $url -OutFile $archive
+
+          $expectedSha256 = "3825fd42ee502f98a9378f6fdddb2f7822709f521806214f466db6935c950f1a"
+          $actualSha256 = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualSha256 -ne $expectedSha256) {
+            throw "N_m3u8DL-RE archive SHA-256 mismatch: $actualSha256"
+          }
+
+          $extract = Join-Path $env:RUNNER_TEMP "N_m3u8DL-RE"
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $engine = Get-ChildItem -Path $extract -Filter "N_m3u8DL-RE.exe" -File -Recurse | Select-Object -First 1
+          if (-not $engine) {
+            throw "N_m3u8DL-RE.exe was not found in the official Windows x64 archive."
+          }
+          Copy-Item $engine.FullName (Join-Path $env:GITHUB_WORKSPACE "N_m3u8DL-RE.exe")
+
+          $licenseUrl = "https://raw.githubusercontent.com/nilaoda/N_m3u8DL-RE/$version/LICENSE"
+          Invoke-WebRequest -Uri $licenseUrl -OutFile (Join-Path $env:GITHUB_WORKSPACE "N_m3u8DL-RE-LICENSE.txt")
+
       - name: Publish Windows x64 application
         shell: pwsh
         run: |
@@ -34,15 +60,15 @@ jobs:
             "README.md",
             "CHANGELOG.md",
             "LICENSE",
+            "N_m3u8DL-RE-LICENSE.txt",
             "StreamWelder_Watcher.user.js",
             "StreamWelder.ico",
-            "StreamWelder_logo.png"
+            "StreamWelder_logo.png",
+            "N_m3u8DL-RE.exe"
           )
           foreach ($file in $support) {
-            if (Test-Path $file) { Copy-Item $file $package }
-          }
-          if (Test-Path "N_m3u8DL-RE.exe") {
-            Copy-Item "N_m3u8DL-RE.exe" $package
+            if (-not (Test-Path $file)) { throw "Required package file is missing: $file" }
+            Copy-Item $file $package
           }
           Compress-Archive -Path "$package/*" -DestinationPath "dist/StreamWelder-1.2.0-Windows-x64.zip" -Force
 

@@ -4,6 +4,7 @@
 
 - A korábbi PowerShell kezelőfelület helyett natív .NET 10 / Windows Forms alkalmazás.
 - M3U8/HLS letöltőmotor-integráció az N_m3u8DL-RE programmal.
+- Az N_m3u8DL-RE v0.6.0-beta hivatalos Windows x64 kiadása a csomag része, a saját MIT licencével együtt.
 - Közvetlen MP4- és WEBM-letöltés.
 - MP4/WEBM teljes fájlméret és százalékos előrehaladás lekérése, ha a szerver támogatja.
 - Letöltési sebesség kijelzése.
@@ -14,7 +15,6 @@
 
 ### Ismert korlátozások
 
-- Az N_m3u8DL-RE külön letöltendő komponens; licencelési okokból nem része a StreamWelder csomagnak.
 - A korábbi PowerShell-verzió letöltési előzményeinek teljes átültetése még nem készült el.
 - A szerver által elrejtett fájlméret esetén a százalékos kijelzés nem érhető el.
 
