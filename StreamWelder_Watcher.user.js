@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         StreamWelder – Video Watcher
 // @namespace    streamwelder.m3u8
-// @version      1.8
+// @version      1.9
 // @description  Detects M3U8, direct MP4 and Videa WebM media URLs; draggable Link Grabber with saved position.
 // @author       Chatgpt&Zoli
 // @homepageURL  https://github.com/zotoldi/StreamWelder
@@ -16,7 +16,7 @@
 
 (() => {
   'use strict';
-  const FLAG = '__STREAMWELDER_VIDEO_WATCHER_V14__';
+  const FLAG = '__STREAMWELDER_VIDEO_WATCHER_V15__';
   if (window[FLAG]) return;
   window[FLAG] = true;
 
@@ -136,33 +136,40 @@
         button.style.left = `${left}px`; button.style.top = `${top}px`;
         button.style.right = 'auto'; button.style.bottom = 'auto';
       }
+      const finishDrag = event => {
+        if (!dragState || (event && event.pointerId !== undefined && dragState.pointerId !== event.pointerId)) return;
+        if (dragState.moved) {
+          suppressNextClick = true;
+          try { localStorage.setItem('streamwelder-button-position', JSON.stringify({left:button.getBoundingClientRect().left,top:button.getBoundingClientRect().top})); } catch {}
+          setTimeout(() => { suppressNextClick = false; }, 250);
+        }
+        dragState = null;
+        button.classList.remove('sf-dragging');
+      };
       button.addEventListener('pointerdown', event => {
         if (event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
         const rect = button.getBoundingClientRect();
-        dragState = {pointerId:event.pointerId, startX:event.clientX, startY:event.clientY, left:rect.left, top:rect.top, moved:false};
-        button.setPointerCapture?.(event.pointerId);
-      });
-      button.addEventListener('pointermove', event => {
+        dragState = {pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,left:rect.left,top:rect.top,moved:false};
+        try { button.setPointerCapture(event.pointerId); } catch {}
+      }, true);
+      document.addEventListener('pointermove', event => {
         if (!dragState || dragState.pointerId !== event.pointerId) return;
         const dx = event.clientX - dragState.startX, dy = event.clientY - dragState.startY;
-        if (!dragState.moved && Math.hypot(dx,dy) < 5) return;
-        dragState.moved = true; button.classList.add('sf-dragging');
+        if (!dragState.moved && Math.hypot(dx,dy) < 4) return;
+        event.preventDefault();
+        event.stopPropagation();
+        dragState.moved = true;
+        button.classList.add('sf-dragging');
         const left = Math.max(0, Math.min(window.innerWidth - button.offsetWidth, dragState.left + dx));
         const top = Math.max(0, Math.min(window.innerHeight - button.offsetHeight, dragState.top + dy));
         button.style.left = `${left}px`; button.style.top = `${top}px`;
         button.style.right = 'auto'; button.style.bottom = 'auto';
-      });
-      const finishDrag = event => {
-        if (!dragState || dragState.pointerId !== event.pointerId) return;
-        if (dragState.moved) {
-          suppressNextClick = true;
-          try { localStorage.setItem('streamwelder-button-position', JSON.stringify({left:button.getBoundingClientRect().left,top:button.getBoundingClientRect().top})); } catch {}
-          setTimeout(() => { suppressNextClick = false; }, 0);
-        }
-        dragState = null; button.classList.remove('sf-dragging');
-      };
-      button.addEventListener('pointerup', finishDrag);
-      button.addEventListener('pointercancel', finishDrag);
+      }, true);
+      document.addEventListener('pointerup', finishDrag, true);
+      document.addEventListener('pointercancel', finishDrag, true);
+      window.addEventListener('blur', () => finishDrag(null));
       button.addEventListener('click', () => {
         if (suppressNextClick) return;
         const items = [...found.values()];
