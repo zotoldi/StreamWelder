@@ -17,7 +17,7 @@ shadow.innerHTML = `
 .fab img{display:block;width:100%;height:100%;object-fit:contain;border-radius:50%;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .count{position:absolute;right:-3px;top:-4px;min-width:20px;height:20px;box-sizing:border-box;padding:0 4px;border:2px solid white;border-radius:12px;background:#24212d;color:white;display:flex;align-items:center;justify-content:center;font:700 10px Arial;pointer-events:none}
 .panel{position:fixed;right:22px;bottom:92px;z-index:2147483647;width:min(390px,calc(100vw - 32px));max-height:60vh;overflow:auto;display:none;box-sizing:border-box;padding:10px;border:1px solid #51445f;border-radius:14px;background:#1d1928;color:#f5f1fb;box-shadow:0 8px 32px #0009;font:13px/1.4 Segoe UI,Arial}
-.head{display:flex;align-items:center;justify-content:space-between;padding:5px 4px 11px;font-weight:800}
+.head{display:flex;align-items:center;justify-content:space-between;padding:5px 4px 11px;font-weight:800}.head-actions{display:flex;gap:6px;align-items:center}.clear{border:1px solid #51445f;border-radius:6px;background:#292337;color:#c9bddb;padding:5px 8px;cursor:pointer;font:11px Segoe UI,Arial}.feedback{min-height:16px;padding:2px 4px;color:#8ee0b2;font:11px Segoe UI,Arial}
 .close,.act{border:1px solid #70446b;border-radius:6px;background:#39283f;color:#ffb1d0;padding:6px;cursor:pointer}
 .entry{display:flex;align-items:center;gap:7px;margin:6px 0;padding:8px;border:1px solid #393147;border-radius:9px;background:#292337}
 .kind{font-size:9px;font-weight:800;color:#ff9ac6}
@@ -31,12 +31,12 @@ shadow.innerHTML = `
 .empty{padding:18px;text-align:center;color:#a69bb7}
 </style>
 <button class="fab" type="button" aria-label="StreamWelder Link Grabber" title="StreamWelder Link Grabber"><img alt=""><span class="count">0</span></button>
-<section class="panel"><div class="head"><span>Detected media on this tab</span><button class="close" type="button" title="Close">×</button></div><div class="list"></div></section>`;
+<section class="panel"><div class="head"><span>Detected media on this tab</span><div class="head-actions"><button class="clear" type="button">Clear list</button><button class="close" type="button" title="Close">×</button></div></div><div class="feedback" aria-live="polite"></div><div class="list"></div></section>`;
 
 (document.documentElement || document).append(host);
 const fab = shadow.querySelector(".fab");
 const panel = shadow.querySelector(".panel");
-const list = shadow.querySelector(".list");
+const list = shadow.querySelector(".list");\nconst feedback = shadow.querySelector(".feedback");\nlet feedbackTimer = null;\nfunction showFeedback(message) { feedback.textContent = message; clearTimeout(feedbackTimer); feedbackTimer = setTimeout(() => { feedback.textContent = ""; }, 1400); }\nasync function copyWithFeedback(button, value, originalLabel) { const ok = await copy(value); showFeedback(ok ? "Copied to clipboard" : "Copy failed"); button.textContent = ok ? "Copied!" : "Try again"; setTimeout(() => { if (button.isConnected) button.textContent = originalLabel; }, 1200); }
 shadow.querySelector("img").src = chrome.runtime.getURL("icons/StreamWelder.png");
 
 let items = [];
@@ -115,14 +115,14 @@ function render() {
     copyName.type = "button";
     copyName.textContent = "Copy name";
     copyName.title = "Copy full name";
-    copyName.onclick = () => copy(name.textContent);
+    copyName.onclick = () => copyWithFeedback(copyName, name.textContent, "Copy name");
 
     const copyUrl = document.createElement("button");
     copyUrl.className = "act";
     copyUrl.type = "button";
     copyUrl.textContent = "Copy URL";
     copyUrl.title = "Copy full URL";
-    copyUrl.onclick = () => copy(item.url);
+    copyUrl.onclick = () => copyWithFeedback(copyUrl, item.url, "Copy URL");
 
     actions.append(send, copyName, copyUrl);
     row.append(kind, info, actions);
