@@ -43,6 +43,10 @@ jobs:
           New-Item -ItemType Directory -Path "dist" -Force | Out-Null
           Invoke-PS2EXE -inputFile "StreamWelder.ps1" -outputFile "dist/StreamWelder.exe" -noConsole -title "StreamWelder 1.1.0" -iconFile "StreamWelder.ico" -version "1.1.0.0" -requireAdmin $false
 
+          # Minimal control build: same PS2EXE module and comparable GUI build options.
+          Invoke-PS2EXE -inputFile "tests/PS2EXE-Control.ps1" -outputFile "dist/PS2EXE-Control-Test.exe" -noConsole -title "PS2EXE Control Test" -iconFile "StreamWelder.ico" -version "1.0.0.0" -requireAdmin $false
+          Compress-Archive -Path "dist/PS2EXE-Control-Test.exe" -DestinationPath "dist/PS2EXE-Control-Test.zip" -Force
+
           $common = @(
             "StreamWelder_Watcher.user.js",
             "StreamWelder_Launch.bat",
@@ -75,5 +79,6 @@ jobs:
           path: |
             dist/StreamWelder-1.1-Test-Windows-x64.zip
             dist/StreamWelder-1.1-Test-PowerShell.zip
+            dist/PS2EXE-Control-Test.zip
           if-no-files-found: error
           retention-days: 30
