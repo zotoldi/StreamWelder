@@ -120,7 +120,7 @@ internal static class DownloadEngine
             }
 
             if (total is > 0)
-                Interlocked.Exchange(ref item.TotalBytes, total.Value);
+                item.TotalBytes = total.Value;
         }
         catch
         {
