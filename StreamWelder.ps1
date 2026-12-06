@@ -909,5 +909,40 @@ $form.Add_FormClosing({
   $timer.Stop()
 })
 $status.Text=if(Test-Path $Downloader){(T 'Letöltőmotor rendben. Böngészőkapcsolat: ')+$(if($script:BridgeRunning){(T 'aktív')}else{(T 'nem indult el')})+(T '. M3U8-linkeket automatikusan is átvehetsz.')}else{'Másold az N_m3u8DL-RE.exe fájlt ebbe a mappába!'}
-$form.Add_Shown({Show-InterruptedTasksNotice})
+function Check-ForUpdates {
+ $currentVersion=[version]'1.1.0'
+ try {
+  try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
+  $release=Invoke-RestMethod -Uri 'https://api.github.com/repos/zotoldi/StreamWelder/releases/latest' -Headers @{'User-Agent'='StreamWelder-Updater';'Accept'='application/vnd.github+json'} -TimeoutSec 8 -ErrorAction Stop
+  $tag=([string]$release.tag_name).Trim() -replace '^[vV]',''
+  $latestVersion=[version]$tag
+  if($latestVersion -gt $currentVersion) {
+   $message="Új StreamWelder-verzió érhető el: $latestVersion`r`nTelepített verzió: $currentVersion`r`n`r`nMegnyitod a letöltési oldalt? A beállításokról és az előzményekről előtte biztonsági másolat készül."
+   $caption='StreamWelder – frissítés'
+   if($script:Language -eq 'en') {
+    $message="A new StreamWelder version is available: $latestVersion`r`nInstalled version: $currentVersion`r`n`r`nOpen the download page? Your settings and download history will be backed up first."
+    $caption='StreamWelder – Update'
+   }
+   $choice=[Windows.Forms.MessageBox]::Show($message,$caption,'YesNo','Information')
+   if($choice -eq [Windows.Forms.DialogResult]::Yes) {
+    Save-Settings | Out-Null
+    $backupRoot=Join-Path $AppDir 'StreamWelder_Backups'
+    $backupDir=Join-Path $backupRoot (Get-Date -Format 'yyyyMMdd_HHmmss')
+    New-Item -ItemType Directory -Path $backupDir -Force -ErrorAction Stop | Out-Null
+    foreach($file in @($SettingsFile,$HistoryFile,$InterruptedFile)) {
+     if(Test-Path -LiteralPath $file -PathType Leaf) {
+      Copy-Item -LiteralPath $file -Destination $backupDir -Force -ErrorAction Stop
+     }
+    }
+    Start-Process ([string]$release.html_url)
+   }
+  }
+ } catch {
+  try { $logBox.AppendText("Update check unavailable: $($_.Exception.Message)`r`n") } catch {}
+ }
+}
+$form.Add_Shown({
+ Show-InterruptedTasksNotice
+ Check-ForUpdates
+})
 [void]$form.ShowDialog()
