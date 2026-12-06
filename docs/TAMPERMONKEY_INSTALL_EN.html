@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StreamWelder – Tampermonkey Installation Guide</title>
+<style>
+:root{color-scheme:dark;--bg:#11101a;--panel:#1b1928;--accent:#a78bfa;--text:#f4f1fb;--muted:#b8b1c9;--line:#39334d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Segoe UI",Arial,sans-serif}
+header{padding:42px 22px;background:linear-gradient(135deg,#24183d,#171525);border-bottom:1px solid var(--line)}
+main{max-width:850px;margin:0 auto;padding:28px 20px 60px}header>div{max-width:850px;margin:auto}
+h1{font-size:clamp(28px,5vw,40px);margin:0 0 8px}h2{font-size:22px;margin:0 0 12px;color:var(--accent)}
+p{margin:8px 0 14px}.sub,.muted{color:var(--muted)}.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin:18px 0}
+.num{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#171321;font-weight:800;margin-right:8px}
+a{color:#c4b5fd}.button{display:inline-block;background:#8b5cf6;color:white;text-decoration:none;padding:10px 15px;border-radius:9px;font-weight:650;margin:6px 0}
+code{background:#100e18;border:1px solid var(--line);border-radius:5px;padding:2px 6px;overflow-wrap:anywhere}
+.note{border-left:3px solid var(--accent);padding:10px 14px;background:#211b31;border-radius:0 8px 8px 0;margin:14px 0}
+footer{color:var(--muted);font-size:13px;margin-top:30px}
+</style></head>
+<body>
+<header><div><h1>StreamWelder</h1><p class="sub">Tampermonkey Installation Guide · Chrome · Windows</p><p>Set up browser integration once, then use Link Grabber to send detected video links to StreamWelder.</p></div></header>
+<main>
+<div class="step"><h2>What you need</h2><p>Google Chrome, an internet connection, and the <code>StreamWelder_Watcher.user.js</code> file included with the StreamWelder package.</p><p class="muted">Tampermonkey is a browser extension that runs userscripts. Link Grabber uses it to detect supported media links.</p></div>
+<section class="step"><h2><span class="num">1</span>Install Tampermonkey</h2>
+<p>Open the Tampermonkey page in the Chrome Web Store:</p>
+<a class="button" href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">Open Tampermonkey in Chrome Web Store</a>
+<p>Click <b>Add to Chrome</b> and confirm. When installation is complete, Tampermonkey will appear in Chrome's extensions list.</p>
+</section>
+<section class="step"><h2><span class="num">2</span>Install StreamWelder Link Grabber</h2>
+<p>Click the button below. Tampermonkey should open its userscript installation page:</p>
+<a class="button" href="https://raw.githubusercontent.com/zotoldi/StreamWelder/main/StreamWelder_Watcher.user.js" target="_blank" rel="noopener">Install Link Grabber</a>
+<p>On the Tampermonkey page, click <b>Install</b>. The script will then appear in the Tampermonkey dashboard.</p>
+<div class="note"><b>Important:</b> Before installing, check that the script is named StreamWelder Watcher. Only install scripts from sources you trust.</div>
+</section>
+<section class="step"><h2><span class="num">3</span>Enable Allow User Scripts in Chrome</h2>
+<p>This step is important. If this setting is disabled, Link Grabber may not run correctly.</p>
+<ol>
+<li>Enter <code>chrome://extensions/</code> in Chrome's address bar.</li>
+<li>Find the <b>Tampermonkey</b> extension.</li>
+<li>Click <b>Details</b>.</li>
+<li>Find the <b>Allow User Scripts</b> switch and turn it on.</li>
+</ol>
+<a class="button" href="chrome://extensions/">Open Chrome extensions</a>
+<div class="note">The setting's wording or location may vary slightly depending on your Chrome version and language.</div>
+</section>
+<section class="step"><h2><span class="num">4</span>First run and verification</h2>
+<ol><li>Refresh the webpage containing the video.</li><li>Open the Tampermonkey menu and check that StreamWelder Watcher is active on that page.</li><li>When Link Grabber detects a supported video URL, send it to StreamWelder.</li></ol>
+<p>If no media link appears, try another page or video. Some websites do not expose their media URLs to browser scripts.</p>
+</section>
+<section class="step"><h2>Troubleshooting</h2>
+<ul><li><b>The script does not run:</b> make sure Tampermonkey is enabled and Allow User Scripts is turned on.</li><li><b>No media link appears:</b> refresh the page and check that StreamWelder Watcher is active.</li><li><b>StreamWelder does not receive the link:</b> start StreamWelder and try sending the link again.</li></ul>
+</section>
+<footer>StreamWelder · FORGED TOGETHER. · Browser settings and interface labels may change with updates.</footer>
+</main></body></html>
