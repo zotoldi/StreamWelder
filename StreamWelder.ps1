@@ -368,7 +368,7 @@ function Show-HistoryWindow {
 $script:BridgeRunning = [StreamWelderLocalBridge]::Start()
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text = if($script:Language -eq 'en'){'StreamWelder 1.0.0 – M3U8 Downloader'}else{'StreamWelder 1.0.0 – M3U8-letöltő'}
+$form.Text = if($script:Language -eq 'en'){'StreamWelder 1.1.0 – Video Downloader'}else{'StreamWelder 1.1.0 – Videóletöltő'}
 $form.Size = [System.Drawing.Size]::new(930,830); $form.MinimumSize=[System.Drawing.Size]::new(930,830)
 $form.StartPosition="CenterScreen"; $form.BackColor=[Drawing.Color]::FromArgb(18,15,29)
 $form.ForeColor=[Drawing.Color]::White; $form.Font=[Drawing.Font]::new("Segoe UI",9)
@@ -398,8 +398,11 @@ if (Test-Path $logoPath) {
   $form.Controls.Add($logoBox)
  } catch {}
 }
-$h=Add-Label "STREAMFORGE 1.0.0" 102 14 560 38
+$h=Add-Label "STREAMWELDER 1.1.0" 102 10 560 34
 $h.Font=[Drawing.Font]::new("Segoe UI Semibold",19)
+$motto=Add-Label "FORGED TOGETHER." 105 42 300 18
+$motto.ForeColor=[Drawing.Color]::FromArgb(190,169,220)
+$motto.Font=[Drawing.Font]::new("Segoe UI",8,[Drawing.FontStyle]::Italic)
 $languageLabel=New-Object Windows.Forms.Label;$languageLabel.Text='Language / Nyelv:';$languageLabel.Location=[Drawing.Point]::new(700,20);$languageLabel.Size=[Drawing.Size]::new(105,24);$languageLabel.ForeColor=[Drawing.Color]::White;$form.Controls.Add($languageLabel)
 $languageSelect=New-Object Windows.Forms.ComboBox;$languageSelect.Location=[Drawing.Point]::new(805,16);$languageSelect.Size=[Drawing.Size]::new(95,26);$languageSelect.DropDownStyle='DropDownList';$languageSelect.BackColor=[Drawing.Color]::FromArgb(30,25,44);$languageSelect.ForeColor=[Drawing.Color]::White
 [void]$languageSelect.Items.Add('🇭🇺 Magyar');[void]$languageSelect.Items.Add('🇬🇧 English');$languageSelect.SelectedIndex=if($script:Language -eq 'en'){1}else{0};$form.Controls.Add($languageSelect)
@@ -464,7 +467,10 @@ $start=Add-Button (T 'SOR INDÍTÁSA') 24 470 190 42;$start.BackColor=[Drawing.C
 $open=Add-Button (T 'Mappa megnyitása') 225 470 150 42;$open.Add_Click({if(Test-Path -LiteralPath $script:VideoDir){Start-Process explorer.exe -ArgumentList "`"$script:VideoDir`""}})
 $browse=Add-Button (T 'Mentési hely…') 385 470 150 42
 $topmost=Add-Button (T 'Ablak rögzítése: KI') 545 470 170 42
-$historyButton=Add-Button (T 'Előzmények') 730 470 170 42;$historyButton.Add_Click({Show-HistoryWindow})
+$historyButton=Add-Button (T 'Előzmények') 730 470 100 42;$historyButton.Add_Click({Show-HistoryWindow})
+$homeButton=Add-Button 'GitHub' 838 470 62 42
+$homeButton.Add_Click({try{Start-Process 'https://github.com/zotoldi/StreamWelder'}catch{}})
+$toolTips.SetToolTip($homeButton,'StreamWelder GitHub repository')
 if($SavedTopMost){$form.TopMost=$true;$topmost.Text=(T 'Ablak rögzítése: BE');$topmost.BackColor=[Drawing.Color]::FromArgb(116,48,180)}
 $toolTips.SetToolTip($open,(T 'Megnyitja az aktuális mentési mappát.'));$toolTips.SetToolTip($browse,(T 'Másik mentési mappa kiválasztása.'));$toolTips.SetToolTip($topmost,(T 'Bekapcsolva a StreamWelder más ablakok előtt marad.'))
 $topmost.Add_Click({$form.TopMost = -not $form.TopMost;if($form.TopMost){$topmost.Text=(T 'Ablak rögzítése: BE');$topmost.BackColor=[Drawing.Color]::FromArgb(116,48,180)}else{$topmost.Text=(T 'Ablak rögzítése: KI');$topmost.BackColor=[Drawing.Color]::FromArgb(48,35,69)};Save-Settings})
