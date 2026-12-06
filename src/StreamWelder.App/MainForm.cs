@@ -351,7 +351,8 @@ internal sealed class MainForm : Form
             if (answer != DialogResult.Yes) return;
             try { if (selected.Process is { HasExited: false } process) { process.Kill(true); process.WaitForExit(3000); } } catch { }
             selected.Process?.Dispose();
-            DownloadEngine.CleanupInterruptedArtifacts(selected, settings.SaveDir);
+            var cleanupResult = DownloadEngine.CleanupInterruptedArtifacts(selected, settings.SaveDir);
+            logBox.AppendText(cleanupResult + "\r\n");
             active.Remove(selected);
             selected.State = "Cancelled";
             selected.ProgressText = "Cancelled";
