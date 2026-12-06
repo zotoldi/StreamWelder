@@ -235,6 +235,7 @@ $script:Translations = @{
  'Hiba: ' = 'Errors: '
  'Mentési hely és beállítások elmentve.' = 'Output folder and settings saved.'
  'A mappa beállítva erre az alkalomra; mentése sikertelen.' = 'Folder set for this session; saving the setting failed.'
+ 'Videó hozzáadása' = 'Add video'
 }
 function T([string]$Text) { if ($script:Language -eq 'en' -and $script:Translations.ContainsKey($Text)) { return [string]$script:Translations[$Text] }; return $Text }
 function Save-InterruptedTasks {
