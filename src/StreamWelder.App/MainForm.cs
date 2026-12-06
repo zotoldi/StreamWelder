@@ -696,7 +696,23 @@ internal sealed class MainForm : Form
                     try
                     {
                         var request = context.Request;
-                        if (request.HttpMethod == "POST" && (request.Url?.AbsolutePath is "/m3u8" or "/video") &&
+                        var origin = request.Headers["Origin"] ?? "";
+                        var isExtensionOrigin = origin.StartsWith("chrome-extension://", StringComparison.OrdinalIgnoreCase)
+                            || origin.StartsWith("opera-extension://", StringComparison.OrdinalIgnoreCase);
+                        if (isExtensionOrigin)
+                        {
+                            context.Response.Headers["Access-Control-Allow-Origin"] = origin;
+                            context.Response.Headers["Vary"] = "Origin";
+                            context.Response.Headers["Access-Control-Allow-Methods"] = "POST, OPTIONS";
+                            context.Response.Headers["Access-Control-Allow-Headers"] = "Content-Type, X-StreamWelder-Key";
+                        }
+
+                        if (request.HttpMethod == "OPTIONS" && isExtensionOrigin)
+                        {
+                            context.Response.StatusCode = 204;
+                        }
+                        else if (request.HttpMethod == "POST" && isExtensionOrigin &&
+                            (request.Url?.AbsolutePath is "/m3u8" or "/video") &&
                             request.Headers["X-StreamWelder-Key"] == BridgeSecret)
                         {
                             using var reader = new StreamReader(request.InputStream, request.ContentEncoding);
