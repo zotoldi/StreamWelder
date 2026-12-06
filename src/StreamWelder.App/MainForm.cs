@@ -519,6 +519,17 @@ internal sealed class MainForm : Form
         FinishQueueIfIdle();
     }
 
+    private static void SetSmoothedSpeed(DownloadItem item, double newSpeedMbps)
+    {
+        // Exponential moving average smooths short sampling spikes.
+        newSpeedMbps = Math.Max(0, newSpeedMbps);
+        item.SmoothedSpeedMbps = item.HasSpeedSample
+            ? item.SmoothedSpeedMbps * 0.65 + newSpeedMbps * 0.35
+            : newSpeedMbps;
+        item.HasSpeedSample = true;
+        item.CurrentSpeed = $"{item.SmoothedSpeedMbps:0.00} MB/s";
+    }
+
     private void TickDownloads()
     {
         while (uiLogItems.TryDequeue(out var line)) logBox.AppendText(line + Environment.NewLine);
@@ -531,7 +542,7 @@ internal sealed class MainForm : Form
             if (seconds >= 0.5)
             {
                 var delta = Math.Max(0, bytes - item.LastBytes);
-                item.CurrentSpeed = $"{(delta / 1024d / 1024d / seconds):0.00} MB/s";
+                SetSmoothedSpeed(item, delta / 1024d / 1024d / seconds);
                 item.LastBytes = bytes;
                 item.LastSampleAt = now;
             }
@@ -544,10 +555,11 @@ internal sealed class MainForm : Form
                 // (not only the conventional 4.55 MB/s form).
                 string consoleOutput;
                 lock (item) consoleOutput = item.ConsoleBuffer;
-                var speedMatch = Regex.Match(consoleOutput,
+                var speedMatches = Regex.Matches(consoleOutput,
                     @"(?<value>-?\d+(?:[.,]\d+)?)\s*(?<unit>KiB|MiB|GiB|KB|MB|GB)(?:\s*/\s*s|\s*ps)",
                     RegexOptions.IgnoreCase);
-                if (speedMatch.Success &&
+                var speedMatch = speedMatches.Count > 0 ? speedMatches[^1] : null;
+                if (speedMatch is not null &&
                     double.TryParse(speedMatch.Groups["value"].Value.Replace(',', '.'),
                         System.Globalization.NumberStyles.Float,
                         System.Globalization.CultureInfo.InvariantCulture, out var value))
@@ -559,7 +571,7 @@ internal sealed class MainForm : Form
                         "GIB" or "GB" => value * 1024d,
                         _ => value
                     };
-                    item.CurrentSpeed = $"{Math.Max(0, mb):0.00} MB/s";
+                    SetSmoothedSpeed(item, Math.Max(0, mb));
                 }
 
                 if (!string.IsNullOrWhiteSpace(item.LogPath) && File.Exists(item.LogPath))
