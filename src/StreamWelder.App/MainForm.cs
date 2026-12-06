@@ -783,7 +783,10 @@ internal sealed class MainForm : Form
     {
         if (active.Count > 0 || queue.Count > 0)
         {
-            var answer = MessageBox.Show("Downloads are still running or queued. Closing will interrupt them. Exit anyway?",
+            var warning = active.Count > 0
+                ? "Downloads are currently active. Closing will interrupt the running downloads. Exit anyway?"
+                : "There are downloads waiting in the queue, but none are currently running. Closing will discard the queued tasks. Exit anyway?";
+            var answer = MessageBox.Show(warning,
                 "Exit StreamWelder", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (answer != DialogResult.Yes) { e.Cancel = true; return; }
             var interrupted = new { SavedAt = DateTime.Now, Tasks = active.Concat(queue).Select(x => new { x.Name, x.State }).ToArray() };
