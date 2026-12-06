@@ -84,6 +84,8 @@ internal sealed class MainForm : Form
         AddActions();
         AddStatusArea();
         LoadSettingsIntoControls();
+        threads.SelectedIndexChanged += (_, _) => SaveSettings();
+        parallel.ValueChanged += (_, _) => SaveSettings();
         RefreshQueue();
         FormClosing += OnFormClosing;
         downloadTimer.Tick += (_, _) => TickDownloads();
@@ -269,7 +271,7 @@ internal sealed class MainForm : Form
     {
         var value = input.Trim();
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") ||
-            !(Regex.IsMatch(uri.AbsolutePath, @"\\.(m3u8|mp4|webm)$", RegexOptions.IgnoreCase) ||
+            !(Regex.IsMatch(uri.AbsolutePath, @"\.(m3u8|mp4|webm)$", RegexOptions.IgnoreCase) ||
               (uri.Host.EndsWith(".videa.hu", StringComparison.OrdinalIgnoreCase) && uri.AbsolutePath.StartsWith("/static/", StringComparison.OrdinalIgnoreCase))))
         {
             MessageBox.Show("Please enter a valid HTTP(S) video URL ending in .m3u8, .mp4, or .webm.", "Invalid video URL",
@@ -295,7 +297,7 @@ internal sealed class MainForm : Form
         urlBox.Clear();
         RefreshQueue();
         status.Text = $"Added {type} to queue: {name}";
-        logBox.AppendText($"Added {type}: {name}\\r\\n");
+        logBox.AppendText($"Added {type}: {name}\r\n");
         if (autoStart.Checked) StartQueue();
     }
 
@@ -616,7 +618,7 @@ internal sealed class MainForm : Form
             var path = Path.Combine(appDir, "letoltesi_előzmények.csv");
             static string Q(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
             var line = string.Join(",", new[] { Q(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")), Q(item.Url), Q(item.Threads.ToString()), Q(item.Name), Q(((DateTime.Now - item.StartedAt).TotalSeconds).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)), Q(result), Q(settings.SaveDir), Q(""), Q(""), Q(item.Type) });
-            if (!File.Exists(path)) File.AppendAllText(path, "Datum,Link,Szalak,Fajlnev,M masodperc,Eredmeny,MentesiMappa,HibaTipus,HibaUzenet,Tipus\r\n", Encoding.UTF8);
+            if (!File.Exists(path)) File.AppendAllText(path, "Datum,Link,Szalak,Fajlnev,Masodperc,Eredmeny,MentesiMappa,HibaTipus,HibaUzenet,Tipus\r\n", Encoding.UTF8);
             File.AppendAllText(path, line + "\r\n", Encoding.UTF8);
         }
         catch (Exception ex) { logBox.AppendText($"History save failed: {ex.Message}\r\n"); }
