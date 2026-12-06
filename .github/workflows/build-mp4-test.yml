@@ -41,7 +41,7 @@ jobs:
         run: |
           $version = "1.0.0-mp4-test"
           New-Item -ItemType Directory -Path "dist" -Force | Out-Null
-          Invoke-PS2EXE -inputFile "StreamWelder.ps1" -outputFile "dist/StreamWelder.exe" -noConsole -title "StreamWelder MP4 Test" -version "1.0.1.0" -requireAdmin $false
+          Invoke-PS2EXE -inputFile "StreamWelder.ps1" -outputFile "dist/StreamWelder.exe" -noConsole -title "StreamWelder 1.1.0" -iconFile "StreamWelder.ico" -version "1.1.0.0" -requireAdmin $false
 
           $common = @(
             "StreamWelder_Watcher.user.js",
