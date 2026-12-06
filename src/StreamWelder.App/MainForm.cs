@@ -112,7 +112,7 @@ internal sealed class MainForm : Form
             settings.Language = language.SelectedIndex == 1 ? "hu" : "en";
             SaveSettings();
             MessageBox.Show(
-                settings.Language == "hu" ? "A nyelvváltás a következő programindításkor lép életbe." : "The language change will take effect the next time the application starts.",
+                settings.Language == "hu" ? "A magyar nyelv a következő programindításkor lép életbe." : "The language change will take effect the next time the application starts.",
                 "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Information);
         };
         Controls.Add(language);
@@ -275,13 +275,13 @@ internal sealed class MainForm : Form
             !(Regex.IsMatch(uri.AbsolutePath, @"\.(m3u8|mp4|webm)$", RegexOptions.IgnoreCase) ||
               (uri.Host.EndsWith(".videa.hu", StringComparison.OrdinalIgnoreCase) && uri.AbsolutePath.StartsWith("/static/", StringComparison.OrdinalIgnoreCase))))
         {
-            MessageBox.Show("Please enter a valid HTTP(S) video URL ending in .m3u8, .mp4, or .webm.", "Invalid video URL",
+            MessageBox.Show(Tr("Please enter a valid HTTP(S) video URL ending in .m3u8, .mp4, or .webm.", "Adj meg egy érvényes HTTP(S) videólinket, amely .m3u8, .mp4 vagy .webm kiterjesztésű."), Tr("Invalid video URL", "Érvénytelen videólink"),
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         if (queue.Concat(active).Any(x => string.Equals(x.Url, value, StringComparison.Ordinal)))
         {
-            MessageBox.Show("This link is already queued or running.", "Duplicate download",
+            MessageBox.Show(Tr("This link is already queued or running.", "Ez a link már a várólistán van vagy éppen letöltés alatt áll."), Tr("Duplicate download", "Duplikált letöltés"),
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
@@ -321,7 +321,7 @@ internal sealed class MainForm : Form
         queue.Add(new DownloadItem { Url = value, Name = name, Title = title, Type = type, Threads = int.Parse(threads.SelectedItem?.ToString() ?? "20"), Referer = referer, Origin = origin, UserAgent = userAgent });
         urlBox.Clear();
         RefreshQueue();
-        status.Text = $"Added {type} to queue: {name}";
+        status.Text = Tr($"Added {type} to queue: {name}", $"Hozzáadva a várólistához ({type}): {name}");
         logBox.AppendText($"Added {type}: {name}\r\n");
         if (autoStart.Checked) StartQueue();
     }
