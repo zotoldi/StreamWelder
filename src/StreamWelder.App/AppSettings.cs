@@ -11,6 +11,7 @@ internal sealed class AppSettings
     public bool TopMost { get; set; }
     public bool AutoStart { get; set; }
     public string Language { get; set; } = "en";
+    public string DuplicateBehavior { get; set; } = "Ask";
 
     public static AppSettings Load(string path)
     {
@@ -21,6 +22,7 @@ internal sealed class AppSettings
             if (settings.Threads is not ("10" or "16" or "20" or "24")) settings.Threads = "20";
             settings.Parallel = Math.Clamp(settings.Parallel, 1, 8);
             if (settings.Language is not ("hu" or "en")) settings.Language = "en";
+            if (settings.DuplicateBehavior is not ("Ask" or "Allow" or "Reject")) settings.DuplicateBehavior = "Ask";
             if (string.IsNullOrWhiteSpace(settings.SaveDir)) settings.SaveDir = new AppSettings().SaveDir;
             return settings;
         }
