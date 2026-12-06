@@ -111,6 +111,36 @@ internal static class DownloadEngine
         catch { }
     }
 
+    public static void CleanupInterruptedArtifacts(DownloadItem item, string saveDirectory)
+    {
+        // Remove the per-task diagnostic log from the application directory.
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(item.LogPath) && File.Exists(item.LogPath))
+                File.Delete(item.LogPath);
+        }
+        catch { }
+
+        DeletePartial(item);
+
+        // M3U8 downloads can leave segment/temp files whose names start with the task name.
+        if (item.StartedAt == default || !Directory.Exists(saveDirectory)) return;
+        try
+        {
+            foreach (var path in Directory.EnumerateFiles(saveDirectory, "*", SearchOption.AllDirectories))
+            {
+                try
+                {
+                    if (Path.GetFileName(path).StartsWith(item.Name, StringComparison.OrdinalIgnoreCase) &&
+                        File.GetLastWriteTime(path) >= item.StartedAt.AddSeconds(-3))
+                        File.Delete(path);
+                }
+                catch { }
+            }
+        }
+        catch { }
+    }
+
     private static string GetUniquePath(string directory, string name, string extension)
     {
         var path = Path.Combine(directory, name + extension);
