@@ -69,8 +69,8 @@ internal static class DownloadEngine
         if (!process.Start()) throw new InvalidOperationException("The download process could not be started.");
         if (item.Type == "M3U8")
         {
-            _ = CaptureConsoleOutputAsync(process.StandardOutput, item.LogPath!);
-            _ = CaptureConsoleOutputAsync(process.StandardError, item.LogPath!);
+            _ = CaptureConsoleOutputAsync(process.StandardOutput, item.LogPath!, item);
+            _ = CaptureConsoleOutputAsync(process.StandardError, item.LogPath!, item);
         }
         item.Process = process;
         item.State = "Downloading";
@@ -128,7 +128,7 @@ internal static class DownloadEngine
 
     // N_m3u8DL-RE refreshes its console progress using carriage returns.
     // Read raw characters so both CR- and LF-terminated updates reach the progress parser.
-    private static async Task CaptureConsoleOutputAsync(StreamReader reader, string path)
+    private static async Task CaptureConsoleOutputAsync(StreamReader reader, string path, DownloadItem item)
     {
         var buffer = new char[1024];
         var line = new System.Text.StringBuilder();
@@ -146,7 +146,10 @@ internal static class DownloadEngine
                     {
                         if (line.Length > 0)
                         {
-                            await File.AppendAllTextAsync(path, line.ToString() + Environment.NewLine);
+                            var outputLine = line.ToString();
+                            item.LatestConsoleLine = outputLine;
+                            lock (item)
+                                File.AppendAllText(path, outputLine + Environment.NewLine);
                             line.Clear();
                         }
                     }
@@ -158,7 +161,11 @@ internal static class DownloadEngine
             }
 
             if (line.Length > 0)
-                await File.AppendAllTextAsync(path, line.ToString() + Environment.NewLine);
+            {
+                item.LatestConsoleLine = line.ToString();
+                lock (item)
+                    File.AppendAllText(path, line.ToString() + Environment.NewLine);
+            }
         }
         catch { }
     }
