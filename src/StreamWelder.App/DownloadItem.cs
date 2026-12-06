@@ -21,6 +21,7 @@ internal sealed class DownloadItem
     public string? TempRootDirectory { get; set; }
     public DateTime StartedAt { get; set; }
     public long LastBytes { get; set; }
+    public long TotalBytes { get; set; }
     public DateTime LastSampleAt { get; set; }
     public string CurrentSpeed { get; set; } = "N/A";
     public double SmoothedSpeedMbps { get; set; }
