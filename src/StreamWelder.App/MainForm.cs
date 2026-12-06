@@ -305,7 +305,9 @@ internal sealed class MainForm : Form
             if (idMatch.Success)
                 name = idMatch.Groups[1].Value;
             else
-                name = typeNameForFallback(uri, value);
+                name = uri.AbsolutePath.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)
+                    ? $"m3u8_{DateTime.Now:yyyyMMdd_HHmmss_fff}"
+                    : $"video_{DateTime.Now:yyyyMMdd_HHmmss_fff}";
         }
 
         if (string.IsNullOrWhiteSpace(name))
