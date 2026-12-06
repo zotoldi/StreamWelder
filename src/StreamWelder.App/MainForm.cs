@@ -111,7 +111,6 @@ internal sealed class MainForm : Form
         language.SelectedIndexChanged += (_, _) =>
         {
             settings.Language = language.SelectedIndex == 1 ? "hu" : "en";
-            settings.DuplicateBehavior = duplicateBehavior.SelectedIndex switch { 1 => "Allow", 2 => "Reject", _ => "Ask" };
             SaveSettings();
             MessageBox.Show(
                 settings.Language == "hu" ? "A magyar nyelv a következő programindításkor lép életbe." : "The language change will take effect the next time the application starts.",
@@ -489,6 +488,7 @@ internal sealed class MainForm : Form
             settings.AutoStart = autoStart.Checked;
             settings.TopMost = TopMost;
             settings.Language = language.SelectedIndex == 1 ? "hu" : "en";
+            settings.DuplicateBehavior = duplicateBehavior.SelectedIndex switch { 1 => "Allow", 2 => "Reject", _ => "Ask" };
             settings.Save(settingsPath);
         }
         catch (Exception ex)
