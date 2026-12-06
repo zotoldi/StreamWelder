@@ -16,7 +16,9 @@ internal static class DownloadEngine
         item.CurrentSpeed = "N/A";
         item.AverageSpeed = "N/A";
         item.LogPath = Path.Combine(appDirectory, "naplo_" + Guid.NewGuid().ToString("N") + ".log");
-        item.WorkDirectory = Path.Combine(saveDirectory, item.Name);
+        item.TempRootDirectory = Path.Combine(Path.GetTempPath(), "StreamWelder", Guid.NewGuid().ToString("N"));
+        item.WorkDirectory = Path.Combine(item.TempRootDirectory, item.Name);
+        Directory.CreateDirectory(item.TempRootDirectory);
 
         var startInfo = new ProcessStartInfo
         {
@@ -59,7 +61,7 @@ internal static class DownloadEngine
             if (!File.Exists(downloader))
                 throw new FileNotFoundException("N_m3u8DL-RE.exe is missing. Place it next to StreamWelder.exe.", downloader);
             startInfo.FileName = downloader;
-            foreach (var arg in new[] { item.Url, "--thread-count", item.Threads.ToString(), "--auto-select", "--save-dir", saveDirectory, "--save-name", item.Name })
+            foreach (var arg in new[] { item.Url, "--thread-count", item.Threads.ToString(), "--auto-select", "--tmp-dir", item.TempRootDirectory!, "--save-dir", saveDirectory, "--save-name", item.Name })
                 startInfo.ArgumentList.Add(arg);
             AddHeader(startInfo, "Referer", item.Referer);
             AddHeader(startInfo, "Origin", item.Origin);
@@ -127,35 +129,37 @@ internal static class DownloadEngine
 
         DeletePartial(item);
 
-        if (item.Type == "M3U8" && !string.IsNullOrWhiteSpace(item.WorkDirectory))
+        if (item.Type == "M3U8" && !string.IsNullOrWhiteSpace(item.TempRootDirectory))
         {
-            var workDirectory = item.WorkDirectory;
+            var tempRoot = item.TempRootDirectory;
             for (var attempt = 1; attempt <= 10; attempt++)
             {
                 try
                 {
-                    if (!Directory.Exists(workDirectory))
-                        return $"Cleanup OK: work folder already gone ({workDirectory})";
-
-                    // N_m3u8DL-RE may mark temporary files read-only. Clear attributes
-                    // before recursive deletion and retry briefly for released file handles.
-                    foreach (var path in Directory.EnumerateFiles(workDirectory, "*", SearchOption.AllDirectories))
+                    if (Directory.Exists(tempRoot))
                     {
-                        try { File.SetAttributes(path, FileAttributes.Normal); } catch { }
+                        foreach (var file in Directory.EnumerateFiles(tempRoot, "*", SearchOption.AllDirectories))
+                        {
+                            try { File.SetAttributes(file, FileAttributes.Normal); } catch { }
+                        }
+                        Directory.Delete(tempRoot, recursive: true);
                     }
-                    foreach (var path in Directory.EnumerateDirectories(workDirectory, "*", SearchOption.AllDirectories))
+                    try
                     {
-                        try { File.SetAttributes(path, FileAttributes.Directory); } catch { }
+                        var sharedTempParent = Path.GetDirectoryName(tempRoot);
+                        if (!string.IsNullOrWhiteSpace(sharedTempParent) &&
+                            Path.GetFileName(sharedTempParent) == "StreamWelder" &&
+                            Directory.Exists(sharedTempParent) &&
+                            !Directory.EnumerateFileSystemEntries(sharedTempParent).Any())
+                            Directory.Delete(sharedTempParent);
                     }
-                    try { File.SetAttributes(workDirectory, FileAttributes.Directory); } catch { }
-
-                    Directory.Delete(workDirectory, recursive: true);
-                    return $"Cleanup OK: deleted M3U8 work folder ({workDirectory})";
+                    catch { }
+                    return $"Cleanup OK: deleted isolated M3U8 temp directory ({tempRoot})";
                 }
                 catch (Exception ex)
                 {
                     if (attempt == 10)
-                        return $"CLEANUP FAILED: {workDirectory} | {ex.GetType().Name}: {ex.Message}";
+                        return $"CLEANUP FAILED: {tempRoot} | {ex.GetType().Name}: {ex.Message}";
                     Thread.Sleep(300);
                 }
             }
