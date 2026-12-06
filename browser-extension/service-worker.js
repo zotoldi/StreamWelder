@@ -19,8 +19,7 @@ function classify(url) {
 async function remember(item) {
   const { detected = [], enabled = true } = await chrome.storage.local.get(["detected", "enabled"]);
   if (!enabled || detected.some(entry => entry.url === item.url)) return;
-  const next = [item, ...detected].slice(0, MAX_ITEMS);
-  await chrome.storage.local.set({ detected: next });
+  await chrome.storage.local.set({ detected: [item, ...detected].slice(0, MAX_ITEMS) });
 }
 
 async function sendToApp(item) {
@@ -36,9 +35,29 @@ async function sendToApp(item) {
   if (!response.ok) throw new Error("Bridge returned HTTP " + response.status);
 }
 
+async function sendStoredItem(url) {
+  const { detected = [] } = await chrome.storage.local.get({ detected: [] });
+  const item = detected.find(entry => entry.url === url);
+  if (!item) throw new Error("This media link is no longer in the detected list.");
+  if (item.sent) return;
+  await sendToApp(item);
+  const latest = await chrome.storage.local.get({ detected: [] });
+  await chrome.storage.local.set({
+    detected: latest.detected.map(entry => entry.url === url ? { ...entry, sent: true } : entry)
+  });
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.action !== "sendToStreamWelder" || typeof message.url !== "string") return;
+  sendStoredItem(message.url)
+    .then(() => sendResponse({ ok: true }))
+    .catch(error => sendResponse({ ok: false, error: error.message }));
+  return true;
+});
+
 async function handleRequest(details) {
   if (details.tabId < 0 || !details.url || details.url.startsWith(BRIDGE_URL)) return;
-  const settings = await chrome.storage.local.get({ enabled: true });
+  const settings = await chrome.storage.local.get({ enabled: true, autoSend: true });
   if (!settings.enabled) return;
   const type = classify(details.url);
   if (!type) return;
@@ -66,14 +85,16 @@ async function handleRequest(details) {
   } catch { /* The tab may have closed. */ }
 
   await remember({ ...item, detectedAt: now, sent: false });
-  try {
-    await sendToApp(item);
-    const { detected = [] } = await chrome.storage.local.get("detected");
-    await chrome.storage.local.set({
-      detected: detected.map(entry => entry.url === item.url ? { ...entry, sent: true } : entry)
-    });
-  } catch (error) {
-    console.debug("StreamWelder bridge is unavailable:", error.message);
+  if (settings.autoSend) {
+    try {
+      await sendToApp(item);
+      const { detected = [] } = await chrome.storage.local.get({ detected: [] });
+      await chrome.storage.local.set({
+        detected: detected.map(entry => entry.url === item.url ? { ...entry, sent: true } : entry)
+      });
+    } catch (error) {
+      console.debug("StreamWelder bridge is unavailable:", error.message);
+    }
   }
 }
 
@@ -82,7 +103,7 @@ chrome.webRequest.onBeforeRequest.addListener(details => {
 }, { urls: ["<all_urls>"] });
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.storage.local.get({ enabled: true, detected: [] }).then(settings => {
+  chrome.storage.local.get({ enabled: true, autoSend: true, detected: [] }).then(settings => {
     chrome.storage.local.set(settings);
   });
 });
