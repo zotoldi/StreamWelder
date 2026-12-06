@@ -574,24 +574,16 @@ internal sealed class MainForm : Form
                     SetSmoothedSpeed(item, Math.Max(0, mb));
                 }
 
-                if (!string.IsNullOrWhiteSpace(item.LogPath) && File.Exists(item.LogPath))
-                {
-                    try
-                    {
-                        var tail = File.ReadLines(item.LogPath).TakeLast(30).ToArray();
-                        var match = Regex.Matches(string.Join("\n", tail), @"(\d+(?:[.,]\d+)?)%");
-                        if (match.Count > 0) percentText = match[^1].Groups[1].Value + "%";
-                    }
-                    catch { }
-                }
+                var percentMatches = Regex.Matches(consoleOutput, @"(?<![\d.])(?<percent>\d{1,3}(?:[.,]\d+)?)\s*%");
+                if (percentMatches.Count > 0)
+                    percentText = percentMatches[^1].Groups["percent"].Value + "%";
             }
 
             // Build the visible text only after updating the speed from the downloader output.
+            var downloadedText = bytes > 0 ? $"{bytes / 1024d / 1024d:0.00} MB" : "0 MB";
             item.ProgressText = percentText is not null
-                ? $"{percentText} | {item.CurrentSpeed}"
-                : bytes > 0
-                    ? $"{bytes / 1024d / 1024d:0.00} MB | {item.CurrentSpeed} | Avg {item.AverageSpeed}"
-                    : item.CurrentSpeed;
+                ? $"{percentText} | {downloadedText} | {item.CurrentSpeed}"
+                : $"{downloadedText} | {item.CurrentSpeed} | Avg {item.AverageSpeed}";
             if (item.Process is { HasExited: true } process)
             {
                 var exitCode = process.ExitCode;
