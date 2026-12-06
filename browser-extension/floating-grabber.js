@@ -48,7 +48,7 @@ let drag = null;
 let suppressClick = false;
 
 async function copy(value) {
-  try { await navigator.clipboard.writeText(value); }
+  try { await navigator.clipboard.writeText(value); return true; }
   catch {
     const area = document.createElement("textarea");
     area.value = value;
@@ -56,8 +56,9 @@ async function copy(value) {
     area.style.opacity = "0";
     document.body.append(area);
     area.select();
-    document.execCommand("copy");
+    const copied = document.execCommand("copy");
     area.remove();
+    return copied;
   }
 }
 
