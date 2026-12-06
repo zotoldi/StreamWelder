@@ -1,17 +1,217 @@
 (() => {
-"use strict";if(window.__streamWelderFloatingGrabber)return;window.__streamWelderFloatingGrabber=true;
-const host=document.createElement("div"),shadow=host.attachShadow({mode:"closed"});host.id="streamwelder-floating-grabber";
-shadow.innerHTML=`<style>
-:host{all:initial}.fab{position:fixed;right:22px;bottom:22px;z-index:2147483647;width:58px;height:58px;border:0;border-radius:50%;padding:7px;display:none;align-items:center;justify-content:center;background:#211d2d;box-shadow:0 5px 22px #0007;cursor:grab;touch-action:none}.fab img{width:100%;height:100%;object-fit:contain;border-radius:50%}.count{position:absolute;right:-3px;top:-4px;min-width:20px;height:20px;padding:0 4px;border:2px solid white;border-radius:12px;background:#24212d;color:white;display:flex;align-items:center;justify-content:center;font:700 10px Arial}.panel{position:fixed;right:22px;bottom:92px;z-index:2147483647;width:min(390px,calc(100vw - 32px));max-height:60vh;overflow:auto;display:none;padding:10px;border:1px solid #51445f;border-radius:14px;background:#1d1928;color:#f5f1fb;box-shadow:0 8px 32px #0009;font:13px/1.4 Segoe UI,Arial}.head{display:flex;align-items:center;justify-content:space-between;padding:5px 4px 11px;font-weight:800}.close,.act{border:1px solid #70446b;border-radius:6px;background:#39283f;color:#ffb1d0;padding:6px;cursor:pointer}.entry{display:flex;align-items:center;gap:7px;margin:6px 0;padding:8px;border:1px solid #393147;border-radius:9px;background:#292337}.kind{font-size:9px;font-weight:800;color:#ff9ac6}.info{min-width:0;flex:1}.info b,.info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.info b{font-size:11px}.info small{font-size:10px;color:#a69bb7}.actions{display:flex;gap:4px;flex-wrap:wrap}.act{font-size:10px}.act:disabled{opacity:.5}.empty{padding:18px;text-align:center;color:#a69bb7}
-</style><button class="fab" title="StreamWelder Link Grabber"><img alt="StreamWelder"><span class="count">0</span></button><section class="panel"><div class="head"><span>Detected media on this tab</span><button class="close">×</button></div><div class="list"></div></section>`;
-(document.documentElement||document).append(host);shadow.querySelector("img").src=chrome.runtime.getURL("icons/StreamWelder.png");
-const fab=shadow.querySelector(".fab"),panel=shadow.querySelector(".panel"),list=shadow.querySelector(".list");let items=[],drag=null,moved=false;
-async function copy(v){try{await navigator.clipboard.writeText(v);}catch{const t=document.createElement("textarea");t.value=v;t.style.position="fixed";t.style.opacity="0";document.body.append(t);t.select();document.execCommand("copy");t.remove();}}
-function render(){fab.style.display=items.length?"flex":"none";fab.querySelector(".count").textContent=items.length>99?"99+":items.length;list.replaceChildren();if(!items.length){const e=document.createElement("div");e.className="empty";e.textContent="No media links detected on this tab.";list.append(e);return;}for(const item of items){const row=document.createElement("div");row.className="entry";const kind=document.createElement("span");kind.className="kind";kind.textContent=item.type;const info=document.createElement("div");info.className="info";const name=document.createElement("b");name.textContent=item.title||(()=>{try{return new URL(item.url).pathname.split("/").pop()||item.url;}catch{return item.url;}})();const url=document.createElement("small");url.textContent=item.url;info.append(name,url);const actions=document.createElement("div");actions.className="actions";const send=document.createElement("button");send.className="act";send.textContent=item.sent?"Sent":"Send";send.disabled=!!item.sent;send.onclick=async()=>{send.disabled=true;const r=await chrome.runtime.sendMessage({action:"sendToStreamWelder",url:item.url});if(!r?.ok){send.disabled=false;send.title=r.error;} };const cn=document.createElement("button");cn.className="act";cn.textContent="Copy name";cn.onclick=()=>copy(name.textContent);const cu=document.createElement("button");cu.className="act";cu.textContent="Copy URL";cu.onclick=()=>copy(item.url);actions.append(send,cn,cu);row.append(kind,info,actions);list.append(row);}}
-async function sync(){const[r,c]=await Promise.all([chrome.runtime.sendMessage({action:"getTabMedia"}),chrome.storage.local.get({enabled:true})]);items=r?.items||[];host.style.display=c.enabled?"":"none";render();}
-fab.onclick=()=>{if(moved){moved=false;return;}panel.style.display=panel.style.display==="block"?"none":"block";};shadow.querySelector(".close").onclick=()=>panel.style.display="none";
-fab.onpointerdown=e=>{if(e.button!==0)return;const r=fab.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,left:r.left,top:r.top,id:e.pointerId};fab.setPointerCapture(e.pointerId);};
-fab.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)<5)return;moved=true;fab.style.left=Math.max(0,Math.min(innerWidth-fab.offsetWidth,drag.left+dx))+"px";fab.style.top=Math.max(0,Math.min(innerHeight-fab.offsetHeight,drag.top+dy))+"px";fab.style.right="auto";fab.style.bottom="auto";};
-fab.onpointerup=()=>{drag=null;setTimeout(()=>moved=false,200);};
-chrome.runtime.onMessage.addListener(m=>{if(m?.action==="mediaUpdated"){items=m.items||[];render();}});chrome.storage.onChanged.addListener(c=>{if(c.enabled)void sync();});void sync();
+"use strict";
+if (window.__streamWelderFloatingGrabber) return;
+window.__streamWelderFloatingGrabber = true;
+
+const host = document.createElement("div");
+host.id = "streamwelder-floating-grabber";
+host.style.cssText = "all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;";
+const shadow = host.attachShadow({ mode: "closed" });
+
+shadow.innerHTML = `
+<style>
+:host{all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none}
+.fab,.panel{pointer-events:auto}
+.fab{position:fixed;right:22px;bottom:22px;z-index:2147483647;width:58px;height:58px;box-sizing:border-box;border:0;border-radius:50%;padding:7px;display:none;align-items:center;justify-content:center;background:#211d2d;box-shadow:0 5px 22px #0007;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.fab:active{cursor:grabbing}
+.fab img{display:block;width:100%;height:100%;object-fit:contain;border-radius:50%;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.count{position:absolute;right:-3px;top:-4px;min-width:20px;height:20px;box-sizing:border-box;padding:0 4px;border:2px solid white;border-radius:12px;background:#24212d;color:white;display:flex;align-items:center;justify-content:center;font:700 10px Arial;pointer-events:none}
+.panel{position:fixed;right:22px;bottom:92px;z-index:2147483647;width:min(390px,calc(100vw - 32px));max-height:60vh;overflow:auto;display:none;box-sizing:border-box;padding:10px;border:1px solid #51445f;border-radius:14px;background:#1d1928;color:#f5f1fb;box-shadow:0 8px 32px #0009;font:13px/1.4 Segoe UI,Arial}
+.head{display:flex;align-items:center;justify-content:space-between;padding:5px 4px 11px;font-weight:800}
+.close,.act{border:1px solid #70446b;border-radius:6px;background:#39283f;color:#ffb1d0;padding:6px;cursor:pointer}
+.entry{display:flex;align-items:center;gap:7px;margin:6px 0;padding:8px;border:1px solid #393147;border-radius:9px;background:#292337}
+.kind{font-size:9px;font-weight:800;color:#ff9ac6}
+.info{min-width:0;flex:1}
+.info b,.info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:help}
+.info b{font-size:11px}
+.info small{font-size:10px;color:#a69bb7}
+.actions{display:flex;gap:4px;flex-wrap:wrap}
+.act{font-size:10px}
+.act:disabled{opacity:.5}
+.empty{padding:18px;text-align:center;color:#a69bb7}
+</style>
+<button class="fab" type="button" aria-label="StreamWelder Link Grabber" title="StreamWelder Link Grabber"><img alt=""><span class="count">0</span></button>
+<section class="panel"><div class="head"><span>Detected media on this tab</span><button class="close" type="button" title="Close">×</button></div><div class="list"></div></section>`;
+
+(document.documentElement || document).append(host);
+const fab = shadow.querySelector(".fab");
+const panel = shadow.querySelector(".panel");
+const list = shadow.querySelector(".list");
+shadow.querySelector("img").src = chrome.runtime.getURL("icons/StreamWelder.png");
+
+let items = [];
+let drag = null;
+let suppressClick = false;
+
+async function copy(value) {
+  try { await navigator.clipboard.writeText(value); }
+  catch {
+    const area = document.createElement("textarea");
+    area.value = value;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.append(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+}
+
+function render() {
+  fab.style.display = items.length ? "flex" : "none";
+  fab.querySelector(".count").textContent = items.length > 99 ? "99+" : String(items.length);
+  list.replaceChildren();
+
+  if (!items.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "No media links detected on this tab.";
+    list.append(empty);
+    return;
+  }
+
+  for (const item of items) {
+    const row = document.createElement("div");
+    row.className = "entry";
+
+    const kind = document.createElement("span");
+    kind.className = "kind";
+    kind.textContent = item.type;
+
+    const info = document.createElement("div");
+    info.className = "info";
+
+    const name = document.createElement("b");
+    name.textContent = item.title || (() => {
+      try { return new URL(item.url).pathname.split("/").pop() || item.url; }
+      catch { return item.url; }
+    })();
+    name.title = name.textContent;
+
+    const url = document.createElement("small");
+    url.textContent = item.url;
+    url.title = item.url;
+    info.append(name, url);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const send = document.createElement("button");
+    send.className = "act";
+    send.type = "button";
+    send.textContent = item.sent ? "Sent" : "Send";
+    send.disabled = !!item.sent;
+    send.onclick = async () => {
+      send.disabled = true;
+      const result = await chrome.runtime.sendMessage({ action: "sendToStreamWelder", url: item.url });
+      if (!result?.ok) {
+        send.disabled = false;
+        send.title = result?.error || "Could not send link";
+      }
+    };
+
+    const copyName = document.createElement("button");
+    copyName.className = "act";
+    copyName.type = "button";
+    copyName.textContent = "Copy name";
+    copyName.title = "Copy full name";
+    copyName.onclick = () => copy(name.textContent);
+
+    const copyUrl = document.createElement("button");
+    copyUrl.className = "act";
+    copyUrl.type = "button";
+    copyUrl.textContent = "Copy URL";
+    copyUrl.title = "Copy full URL";
+    copyUrl.onclick = () => copy(item.url);
+
+    actions.append(send, copyName, copyUrl);
+    row.append(kind, info, actions);
+    list.append(row);
+  }
+}
+
+async function sync() {
+  const [response, config] = await Promise.all([
+    chrome.runtime.sendMessage({ action: "getTabMedia" }),
+    chrome.storage.local.get({ enabled: true })
+  ]);
+  items = response?.items || [];
+  host.style.display = config.enabled ? "" : "none";
+  render();
+}
+
+fab.addEventListener("click", () => {
+  if (suppressClick) {
+    suppressClick = false;
+    return;
+  }
+  panel.style.display = panel.style.display === "block" ? "none" : "block";
+});
+
+shadow.querySelector(".close").addEventListener("click", () => {
+  panel.style.display = "none";
+});
+
+// Track the pointer on window instead of capturing it on the button. This avoids
+// pages that interfere with pointer capture leaving the button stuck to the cursor.
+fab.addEventListener("pointerdown", event => {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  const rect = fab.getBoundingClientRect();
+  drag = {
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    left: rect.left,
+    top: rect.top,
+    moved: false
+  };
+  window.addEventListener("pointermove", onPointerMove, true);
+  window.addEventListener("pointerup", onPointerUp, true);
+  window.addEventListener("pointercancel", onPointerUp, true);
+});
+
+function onPointerMove(event) {
+  if (!drag || event.pointerId !== drag.pointerId) return;
+  const dx = event.clientX - drag.startX;
+  const dy = event.clientY - drag.startY;
+
+  if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+  drag.moved = true;
+  suppressClick = true;
+
+  const left = Math.max(0, Math.min(window.innerWidth - fab.offsetWidth, drag.left + dx));
+  const top = Math.max(0, Math.min(window.innerHeight - fab.offsetHeight, drag.top + dy));
+  fab.style.left = left + "px";
+  fab.style.top = top + "px";
+  fab.style.right = "auto";
+  fab.style.bottom = "auto";
+  event.preventDefault();
+}
+
+function onPointerUp(event) {
+  if (!drag || event.pointerId !== drag.pointerId) return;
+  const wasDragged = drag.moved;
+  drag = null;
+  window.removeEventListener("pointermove", onPointerMove, true);
+  window.removeEventListener("pointerup", onPointerUp, true);
+  window.removeEventListener("pointercancel", onPointerUp, true);
+  if (wasDragged) {
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 250);
+  }
+}
+
+chrome.runtime.onMessage.addListener(message => {
+  if (message?.action === "mediaUpdated") {
+    items = message.items || [];
+    render();
+  }
+});
+
+chrome.storage.onChanged.addListener(changes => {
+  if (changes.enabled) void sync();
+});
+
+void sync();
 })();
