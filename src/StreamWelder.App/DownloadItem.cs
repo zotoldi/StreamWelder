@@ -24,6 +24,7 @@ internal sealed class DownloadItem
     public string AverageSpeed { get; set; } = "N/A";
     public string FailureDetails { get; set; } = "";
     public string LatestConsoleLine { get; set; } = "";
+    public string ConsoleBuffer { get; set; } = "";
 
     public override string ToString() => State switch
     {
