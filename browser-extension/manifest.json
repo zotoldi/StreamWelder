@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "StreamWelder Link Grabber",
+  "version": "1.0.0",
+  "description": "Detects M3U8, MP4 and WEBM media requests and sends them to StreamWelder.",
+  "permissions": ["storage", "tabs", "webRequest"],
+  "host_permissions": ["<all_urls>", "http://127.0.0.1:18473/*"],
+  "background": { "service_worker": "service-worker.js" },
+  "action": {
+    "default_title": "StreamWelder Link Grabber",
+    "default_popup": "popup.html"
+  }
+}
