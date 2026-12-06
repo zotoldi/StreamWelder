@@ -1,7 +1,8 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
-const tr = (hu, en) => en;
+let activeTabId = null;
+let activeItems = [];
 
 function render(items, autoSend) {
   $("items").replaceChildren();
@@ -37,16 +38,24 @@ function render(items, autoSend) {
 }
 
 async function refresh() {
-  const data = await chrome.storage.local.get({ enabled: true, autoSend: true, detected: [] });
-  $("enabled").checked = data.enabled;
-  $("autoSend").checked = data.autoSend;
-  $("modeDescription").textContent = data.autoSend
+  const [settings, tabs] = await Promise.all([
+    chrome.storage.local.get({ enabled: true, autoSend: true }),
+    chrome.tabs.query({ active: true, currentWindow: true })
+  ]);
+  activeTabId = tabs[0]?.id ?? null;
+  $("enabled").checked = settings.enabled;
+  $("autoSend").checked = settings.autoSend;
+  $("modeDescription").textContent = settings.autoSend
     ? "Send detected links to StreamWelder automatically"
     : "Review detected links and send them manually";
-  render(data.detected, data.autoSend);
+  if (activeTabId !== null) {
+    const result = await chrome.runtime.sendMessage({ action: "getTabMedia", tabId: activeTabId });
+    activeItems = result?.items || [];
+  } else activeItems = [];
+  render(activeItems, settings.autoSend);
   $("heading").textContent = "Detected media";
-  $("subtitle").textContent = "Media requests found in your browser";
-  $("clear").textContent = "Clear list";
+  $("subtitle").textContent = "Media links in this tab only";
+  $("clear").textContent = "Clear this tab's list";
   $("bridge").textContent = "Checking the local StreamWelder bridge…";
   try {
     const response = await fetch("http://127.0.0.1:18473/health", { method: "GET" });
@@ -69,12 +78,15 @@ $("autoSend").addEventListener("change", async event => {
 });
 $("items").addEventListener("click", async event => {
   const button = event.target.closest("button[data-send-url]");
-  if (!button) return;
+  if (!button || activeTabId === null) return;
   button.disabled = true;
   button.textContent = "Sending…";
   try {
-    const result = await chrome.runtime.sendMessage({ action: "sendToStreamWelder", url: button.dataset.sendUrl });
+    const result = await chrome.runtime.sendMessage({
+      action: "sendToStreamWelder", url: button.dataset.sendUrl, tabId: activeTabId
+    });
     if (!result?.ok) throw new Error(result?.error || "Handoff failed");
+    await refresh();
   } catch (error) {
     button.disabled = false;
     button.textContent = "Retry";
@@ -82,19 +94,10 @@ $("items").addEventListener("click", async event => {
   }
 });
 $("clear").addEventListener("click", async () => {
-  await chrome.storage.local.set({ detected: [] });
-  const { autoSend = true } = await chrome.storage.local.get({ autoSend: true });
-  render([], autoSend);
+  if (activeTabId === null) return;
+  const { detected = [] } = await chrome.storage.local.get({ detected: [] });
+  await chrome.storage.local.set({ detected: detected.filter(item => item.tabId !== activeTabId) });
+  await refresh();
 });
-chrome.storage.onChanged.addListener(async changes => {
-  if (changes.detected || changes.enabled || changes.autoSend) {
-    const data = await chrome.storage.local.get({ enabled: true, autoSend: true, detected: [] });
-    $("enabled").checked = data.enabled;
-    $("autoSend").checked = data.autoSend;
-    $("modeDescription").textContent = data.autoSend
-      ? "Send detected links to StreamWelder automatically"
-      : "Review detected links and send them manually";
-    render(data.detected, data.autoSend);
-  }
-});
+chrome.storage.onChanged.addListener(() => { void refresh(); });
 refresh();
