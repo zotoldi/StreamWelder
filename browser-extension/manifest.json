@@ -6,6 +6,13 @@
   "permissions": ["storage", "tabs", "webRequest"],
   "host_permissions": ["<all_urls>", "http://127.0.0.1:18473/*"],
   "background": { "service_worker": "service-worker.js" },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["floating-grabber.js"],
+      "run_at": "document_idle"
+    }
+  ],
   "action": {
     "default_title": "StreamWelder Link Grabber",
     "default_popup": "popup.html"
