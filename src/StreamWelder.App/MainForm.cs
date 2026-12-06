@@ -1,5 +1,9 @@
 using System.Diagnostics;
 using System.Drawing;
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 
 namespace StreamWelder;
@@ -15,7 +19,16 @@ internal sealed class MainForm : Form
     private readonly string settingsPath;
     private readonly AppSettings settings;
     private readonly List<DownloadItem> queue = [];
+    private readonly List<DownloadItem> active = [];
     private readonly List<DownloadItem> completed = [];
+    private readonly ConcurrentQueue<string> bridgeItems = new();
+    private readonly ConcurrentQueue<string> uiLogItems = new();
+    private readonly System.Windows.Forms.Timer downloadTimer = new() { Interval = 500 };
+    private HttpListener? bridgeListener;
+    private CancellationTokenSource? bridgeCancellation;
+    private bool runStarted;
+    private int failedCount;
+    private const string BridgeSecret = "56e27ddf197a950fc86787bc38b663ac76d6864f941a38cf";
     private readonly TextBox urlBox = new();
     private readonly ComboBox threads = new();
     private readonly NumericUpDown parallel = new();
@@ -73,6 +86,10 @@ internal sealed class MainForm : Form
         LoadSettingsIntoControls();
         RefreshQueue();
         FormClosing += OnFormClosing;
+        downloadTimer.Tick += (_, _) => TickDownloads();
+        downloadTimer.Start();
+        StartBrowserBridge();
+        status.Text = $"Downloader: {(File.Exists(Path.Combine(appDir, "N_m3u8DL-RE.exe")) ? "M3U8 engine ready" : "M3U8 engine missing (MP4/WebM are ready)")}. Browser bridge: {(bridgeListener is null ? "offline" : "active")}.";
     }
 
     private void AddHeader()
@@ -179,12 +196,7 @@ internal sealed class MainForm : Form
         startButton = AddButton("START QUEUE", 24, 470, 190, 42);
         startButton.BackColor = Color.FromArgb(119, 42, 190);
         startButton.FlatAppearance.BorderColor = Color.FromArgb(207, 104, 255);
-        startButton.Click += (_, _) =>
-        {
-            if (queue.Count == 0) return;
-            status.Text = "The .NET interface is being migrated. Download engine integration is the next stage.";
-            logBox.AppendText("Queue start requested. Download engine integration is not active in this preview.\r\n");
-        };
+        startButton.Click += (_, _) => StartQueue();
 
         var open = AddButton("Open folder", 225, 470, 150, 42);
         open.Click += (_, _) =>
@@ -264,26 +276,8 @@ internal sealed class MainForm : Form
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
-        if (queue.Any(x => string.Equals(x.Url, value, StringComparison.Ordinal)))
-        {
-            MessageBox.Show("This link is already queued or running.", "Duplicate download",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
+        AddUrl(value, "", "", "", "");
 
-        var name = Uri.UnescapeDataString(Path.GetFileName(uri.AbsolutePath));
-        name = Path.GetFileNameWithoutExtension(name);
-        if (string.IsNullOrWhiteSpace(name) || Regex.IsMatch(name, @"^(index|master|playlist|manifest|media|chunklist|video|hls)$", RegexOptions.IgnoreCase))
-            name = $"video_{DateTime.Now:yyyyMMdd_HHmmss_fff}";
-        var type = uri.AbsolutePath.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) ? "MP4" :
-            uri.AbsolutePath.EndsWith(".webm", StringComparison.OrdinalIgnoreCase) ? "WEBM" : "M3U8";
-        queue.Add(new DownloadItem { Url = value, Name = name, Type = type });
-        urlBox.Clear();
-        RefreshQueue();
-        status.Text = $"Added to queue: {name}";
-        logBox.AppendText($"Added {type}: {name}\r\n");
-        if (autoStart.Checked)
-            status.Text = "Automatic start requested. Download engine integration is the next stage.";
     }
 
     private void MoveSelected(int direction)
@@ -299,10 +293,27 @@ internal sealed class MainForm : Form
 
     private void RemoveSelected()
     {
-        var index = taskList.SelectedIndex;
-        if (index < 0 || index >= queue.Count) return;
-        logBox.AppendText($"Removed from queue: {queue[index].Name}\r\n");
-        queue.RemoveAt(index);
+        var selected = taskList.SelectedItem as DownloadItem;
+        if (selected is null) return;
+        if (queue.Remove(selected))
+        {
+            logBox.AppendText($"Removed from queue: {selected.Name}\r\n");
+        }
+        else if (active.Contains(selected))
+        {
+            var answer = MessageBox.Show($"Cancel the running download?\r\n{selected.Name}", "Cancel download", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (answer != DialogResult.Yes) return;
+            try { if (selected.Process is { HasExited: false } process) { process.Kill(true); process.WaitForExit(3000); } } catch { }
+            selected.Process?.Dispose();
+            DownloadEngine.DeletePartial(selected);
+            active.Remove(selected);
+            selected.State = "Cancelled";
+            selected.ProgressText = "Cancelled";
+            completed.Add(selected);
+            logBox.AppendText($"Cancelled: {selected.Name}\r\n");
+            StartAvailableDownloads();
+        }
+        else if (completed.Remove(selected)) logBox.AppendText($"Removed from list: {selected.Name}\r\n");
         RefreshQueue();
     }
 
@@ -311,8 +322,10 @@ internal sealed class MainForm : Form
         taskList.BeginUpdate();
         taskList.Items.Clear();
         foreach (var item in queue) taskList.Items.Add(item);
+        foreach (var item in active) taskList.Items.Add(item);
+        foreach (var item in completed.AsEnumerable().Reverse().Take(10)) taskList.Items.Add(item);
         taskList.EndUpdate();
-        stats.Text = $"Queue: {queue.Count}    Active: 0    Completed: {completed.Count(x => x.State == "Completed")}    Errors: {completed.Count(x => x.State == "Failed")}";
+        stats.Text = $"Queue: {queue.Count}    Active: {active.Count}    Completed: {completed.Count(x => x.State == "Completed")}    Errors: {failedCount}";
     }
 
     private static void DrawTaskItem(object? sender, DrawItemEventArgs e)
@@ -382,7 +395,16 @@ internal sealed class MainForm : Form
 
     private void SaveSettings()
     {
-        try { settings.Save(Path.Combine(appDir, "StreamWelder.settings.json")); }
+        try
+        {
+            settings.SaveDir = pathValue.Text;
+            settings.Threads = threads.SelectedItem?.ToString() ?? settings.Threads;
+            settings.Parallel = (int)parallel.Value;
+            settings.AutoStart = autoStart.Checked;
+            settings.TopMost = TopMost;
+            settings.Language = language.SelectedIndex == 1 ? "hu" : "en";
+            settings.Save(settingsPath);
+        }
         catch (Exception ex)
         {
             MessageBox.Show($"Could not save settings:\r\n{ex.Message}", "StreamWelder settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -395,8 +417,214 @@ internal sealed class MainForm : Form
         catch { }
     }
 
+    private void StartQueue()
+    {
+        if (queue.Count == 0) return;
+        runStarted = true;
+        startButton.Enabled = false;
+        status.Text = "Download queue is running.";
+        StartAvailableDownloads();
+    }
+
+    private void StartAvailableDownloads()
+    {
+        while (runStarted && active.Count < (int)parallel.Value && queue.Count > 0)
+        {
+            var item = queue[0];
+            queue.RemoveAt(0);
+            try
+            {
+                DownloadEngine.Start(item, appDir, settings.SaveDir);
+                active.Add(item);
+                logBox.AppendText($"Started {item.Type}: {item.Name}\r\n");
+            }
+            catch (Exception ex)
+            {
+                item.State = "Failed";
+                item.ProgressText = ex.Message;
+                item.FailureDetails = ex.ToString();
+                completed.Add(item);
+                failedCount++;
+                logBox.AppendText($"START ERROR: {item.Name}\r\n{ex.Message}\r\n");
+                status.Text = ex.Message;
+                if (item.Type == "M3U8" && ex is FileNotFoundException)
+                    MessageBox.Show(ex.Message, "M3U8 engine missing", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+        RefreshQueue();
+        FinishQueueIfIdle();
+    }
+
+    private void TickDownloads()
+    {
+        while (uiLogItems.TryDequeue(out var line)) logBox.AppendText(line + Environment.NewLine);
+        while (bridgeItems.TryDequeue(out var payload)) ProcessBridgePayload(payload);
+        foreach (var item in active.ToArray())
+        {
+            var bytes = DownloadEngine.GetOutputBytes(item, settings.SaveDir);
+            var now = DateTime.Now;
+            var seconds = (now - item.LastSampleAt).TotalSeconds;
+            if (seconds >= 0.5)
+            {
+                var delta = Math.Max(0, bytes - item.LastBytes);
+                item.CurrentSpeed = $"{(delta / 1024d / 1024d / seconds):0.00} MB/s";
+                item.LastBytes = bytes;
+                item.LastSampleAt = now;
+            }
+            var elapsed = Math.Max(0.1, (now - item.StartedAt).TotalSeconds);
+            item.AverageSpeed = $"{(bytes / 1024d / 1024d / elapsed):0.00} MB/s";
+            item.ProgressText = bytes > 0 ? $"{bytes / 1024d / 1024d:0.00} MB | {item.CurrentSpeed} | Avg {item.AverageSpeed}" : item.CurrentSpeed;
+            if (item.Type == "M3U8" && !string.IsNullOrWhiteSpace(item.LogPath) && File.Exists(item.LogPath))
+            {
+                try
+                {
+                    var tail = File.ReadLines(item.LogPath).TakeLast(30).ToArray();
+                    var match = Regex.Matches(string.Join("\n", tail), @"(\d+(?:[.,]\d+)?)%");
+                    if (match.Count > 0) item.ProgressText = $"{match[^1].Groups[1].Value}% | {item.CurrentSpeed}";
+                }
+                catch { }
+            }
+            if (item.Process is { HasExited: true } process)
+            {
+                var exitCode = process.ExitCode;
+                process.Dispose();
+                item.Process = null;
+                if (exitCode == 0 && bytes > 0)
+                {
+                    item.State = "Completed";
+                    item.ProgressText = "Completed";
+                    logBox.AppendText($"Completed: {item.Name}\r\n");
+                    SaveHistory(item, "Sikeres");
+                    if (!string.IsNullOrWhiteSpace(item.LogPath)) try { File.Delete(item.LogPath); } catch { }
+                }
+                else
+                {
+                    item.State = "Failed";
+                    failedCount++;
+                    item.ProgressText = $"Exit code {exitCode}";
+                    item.FailureDetails = ReadLogTail(item.LogPath);
+                    DownloadEngine.DeletePartial(item);
+                    logBox.AppendText($"FAILED: {item.Name} (exit {exitCode})\r\n{item.FailureDetails}\r\n");
+                    SaveHistory(item, "Hiba");
+                }
+                active.Remove(item);
+                completed.Add(item);
+                while (completed.Count > 10) completed.RemoveAt(0);
+            }
+        }
+        StartAvailableDownloads();
+        RefreshQueue();
+        FinishQueueIfIdle();
+    }
+
+    private void FinishQueueIfIdle()
+    {
+        if (runStarted && queue.Count == 0 && active.Count == 0)
+        {
+            runStarted = false;
+            startButton.Enabled = true;
+            status.Text = "The entire queue has finished.";
+        }
+    }
+
+    private void ProcessBridgePayload(string payload)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(payload);
+            var root = doc.RootElement;
+            string Get(string key) => root.TryGetProperty(key, out var value) ? value.GetString() ?? "" : "";
+            var url = Get("url");
+            var type = Get("type");
+            AddUrl(url, Get("title"), Get("referer"), Get("origin"), Get("userAgent"));
+            uiLogItems.Enqueue($"Browser handoff received ({type}): {url}");
+        }
+        catch (Exception ex) { uiLogItems.Enqueue($"Browser handoff error: {ex.Message}"); }
+    }
+
+    private void StartBrowserBridge()
+    {
+        try
+        {
+            bridgeListener = new HttpListener();
+            bridgeListener.Prefixes.Add("http://127.0.0.1:18473/");
+            bridgeListener.Start();
+            bridgeCancellation = new CancellationTokenSource();
+            var token = bridgeCancellation.Token;
+            _ = Task.Run(async () =>
+            {
+                while (!token.IsCancellationRequested && bridgeListener is { IsListening: true })
+                {
+                    HttpListenerContext context;
+                    try { context = await bridgeListener.GetContextAsync(); }
+                    catch { break; }
+                    try
+                    {
+                        var request = context.Request;
+                        if (request.HttpMethod == "POST" && request.Url?.AbsolutePath is "/m3u8" or "/video" &&
+                            request.Headers["X-StreamWelder-Key"] == BridgeSecret)
+                        {
+                            using var reader = new StreamReader(request.InputStream, request.ContentEncoding);
+                            bridgeItems.Enqueue(await reader.ReadToEndAsync());
+                            context.Response.StatusCode = 200;
+                            var bytes = Encoding.UTF8.GetBytes("OK");
+                            await context.Response.OutputStream.WriteAsync(bytes);
+                        }
+                        else context.Response.StatusCode = 403;
+                        context.Response.Close();
+                    }
+                    catch { try { context.Response.Close(); } catch { } }
+                }
+            }, token);
+        }
+        catch (Exception ex)
+        {
+            bridgeListener = null;
+            uiLogItems.Enqueue($"Browser bridge unavailable: {ex.Message}");
+        }
+    }
+
+    private static string ReadLogTail(string? path)
+    {
+        try { return path is not null && File.Exists(path) ? string.Join(Environment.NewLine, File.ReadLines(path).TakeLast(35)) : "No detailed log available."; }
+        catch { return "Could not read the download log."; }
+    }
+
+    private void SaveHistory(DownloadItem item, string result)
+    {
+        try
+        {
+            var path = Path.Combine(appDir, "letoltesi_előzmények.csv");
+            static string Q(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
+            var line = string.Join(",", new[] { Q(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")), Q(item.Url), Q(item.Threads.ToString()), Q(item.Name), Q(((DateTime.Now - item.StartedAt).TotalSeconds).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)), Q(result), Q(settings.SaveDir), Q(""), Q(""), Q(item.Type) });
+            if (!File.Exists(path)) File.AppendAllText(path, "Datum,Link,Szalak,Fajlnev,M masodperc,Eredmeny,MentesiMappa,HibaTipus,HibaUzenet,Tipus\r\n", Encoding.UTF8);
+            File.AppendAllText(path, line + "\r\n", Encoding.UTF8);
+        }
+        catch (Exception ex) { logBox.AppendText($"History save failed: {ex.Message}\r\n"); }
+    }
+
     private void OnFormClosing(object? sender, FormClosingEventArgs e)
     {
+        if (active.Count > 0 || queue.Count > 0)
+        {
+            var answer = MessageBox.Show("Downloads are still running or queued. Closing will interrupt them. Exit anyway?",
+                "Exit StreamWelder", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (answer != DialogResult.Yes) { e.Cancel = true; return; }
+            var interrupted = new { SavedAt = DateTime.Now, Tasks = active.Concat(queue).Select(x => new { x.Name, x.State }).ToArray() };
+            try { File.WriteAllText(Path.Combine(appDir, "StreamWelder.interrupted.json"), JsonSerializer.Serialize(interrupted, new JsonSerializerOptions { WriteIndented = true })); } catch { }
+            foreach (var item in active)
+            {
+                try { if (item.Process is { HasExited: false } process) process.Kill(true); } catch { }
+                item.Process?.Dispose();
+            }
+        }
+        else
+        {
+            var interruptedPath = Path.Combine(appDir, "StreamWelder.interrupted.json");
+            try { if (File.Exists(interruptedPath)) File.Delete(interruptedPath); } catch { }
+        }
+        downloadTimer.Stop();
+        try { bridgeCancellation?.Cancel(); bridgeListener?.Stop(); bridgeListener?.Close(); } catch { }
         SaveSettings();
     }
 }
