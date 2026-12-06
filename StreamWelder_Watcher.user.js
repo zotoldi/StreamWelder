@@ -30,7 +30,7 @@
     try {
       const u = new URL(value, location.href);
       if (/\.(?:m3u8|mp4|webm)(?:$|[?#])/i.test(u.href)) return u.href;
-      if (/^video[0-9]+\.videa\.hu$/i.test(u.hostname) && /^\/static\/w\d+p\//i.test(u.pathname)) return u.href;
+      if (/^video[0-9]+\.videa\.hu$/i.test(u.hostname) && /^\/static\/(?:w)?\d+p\//i.test(u.pathname)) return u.href;
       return null;
     } catch { return null; }
   };
