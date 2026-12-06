@@ -288,9 +288,31 @@ internal sealed class MainForm : Form
 
         var leaf = Uri.UnescapeDataString(Path.GetFileName(uri.AbsolutePath));
         var name = Path.GetFileNameWithoutExtension(leaf);
-        if (string.IsNullOrWhiteSpace(name) || Regex.IsMatch(name, @"^(index|master|playlist|manifest|media|chunklist|video|hls)$", RegexOptions.IgnoreCase))
-            name = $"video_{DateTime.Now:yyyyMMdd_HHmmss_fff}";
-        name = DownloadEngine.SafeName(string.IsNullOrWhiteSpace(title) ? name : title, $"video_{DateTime.Now:yyyyMMdd_HHmmss_fff}");
+
+        // Match the legacy PowerShell naming rules: prefer the browser title,
+        // then a useful URL path name/ID, and only then a timestamp fallback.
+        var cleanTitle = Regex.Replace(title.Trim(),
+            @"(?i)(?:\s*[-_|]?\s*)?(?:\.mp4)?\s*(?:在线播放|在线观看|在线收看|视频播放)\s*$", "");
+        cleanTitle = Regex.Replace(cleanTitle, @"(?i)\.mp4\s*$", "").Trim().TrimEnd('.');
+        if (!string.IsNullOrWhiteSpace(cleanTitle))
+        {
+            name = cleanTitle;
+        }
+        else if (string.IsNullOrWhiteSpace(name) ||
+                 Regex.IsMatch(name, @"^(index|master|playlist|manifest|media|chunklist|video|hls)$", RegexOptions.IgnoreCase))
+        {
+            var idMatch = Regex.Match(value, @"/videos/([^/?#]+)/", RegexOptions.IgnoreCase);
+            if (idMatch.Success)
+                name = idMatch.Groups[1].Value;
+            else
+                name = typeNameForFallback(uri, value);
+        }
+
+        if (string.IsNullOrWhiteSpace(name))
+            name = uri.AbsolutePath.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)
+                ? $"m3u8_{DateTime.Now:yyyyMMdd_HHmmss_fff}"
+                : $"video_{DateTime.Now:yyyyMMdd_HHmmss_fff}";
+        name = DownloadEngine.SafeName(name, $"m3u8_{DateTime.Now:yyyyMMdd_HHmmss_fff}");
         var type = uri.Host.EndsWith(".videa.hu", StringComparison.OrdinalIgnoreCase) && uri.AbsolutePath.StartsWith("/static/", StringComparison.OrdinalIgnoreCase) ? "WEBM" :
             uri.AbsolutePath.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) ? "MP4" :
             uri.AbsolutePath.EndsWith(".webm", StringComparison.OrdinalIgnoreCase) ? "WEBM" : "M3U8";
