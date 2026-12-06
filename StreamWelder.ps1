@@ -664,8 +664,10 @@ function Start-Download($Job,$Source){
   if($originValue -match '^https?://[^/\s"\r\n]+$'){$headerArgs+=' -H "'+('Origin: '+$originValue)+'"'}
   $userAgentValue=[string]$Source.userAgent
   if(-not [string]::IsNullOrWhiteSpace($userAgentValue) -and $userAgentValue -notmatch '[\r\n"]'){$headerArgs+=' -H "'+('User-Agent: '+$userAgentValue)+'"'}
-  $logBox.AppendText("HLS request headers: Referer=$(if($refererValue){'present'}else{'missing'}); Origin=$(if($originValue){'present'}else{'missing'}); User-Agent=$(if($userAgentValue){'present'}else{'missing'})`r`n")
-  $cmd='"'+$Downloader+'" "'+$Job.Url.Replace('"','""')+'" --thread-count '+$Job.Threads+' --auto-select --save-dir "'+$Job.SaveDir+'" --save-name "'+$saveName+'"'+$headerArgs+' > "'+$Job.Log+'" 2>&1'
+  $headerDiagnostic="HLS request headers: Referer=$(if($refererValue){'present'}else{'missing'}); Origin=$(if($originValue){'present'}else{'missing'}); User-Agent=$(if($userAgentValue){'present'}else{'missing'})"
+  Set-Content -LiteralPath $Job.Log -Value $headerDiagnostic -Encoding UTF8
+  $logBox.AppendText($headerDiagnostic+"`r`n")
+  $cmd='"'+$Downloader+'" "'+$Job.Url.Replace('"','""')+'" --thread-count '+$Job.Threads+' --auto-select --save-dir "'+$Job.SaveDir+'" --save-name "'+$saveName+'"'+$headerArgs+' >> "'+$Job.Log+'" 2>&1'
   $psi=New-Object Diagnostics.ProcessStartInfo;$psi.FileName=$env:ComSpec;$psi.Arguments='/d /s /c "'+$cmd+'"';$psi.WorkingDirectory=$AppDir;$psi.UseShellExecute=$false;$psi.CreateNoWindow=$true
  }
  try {
