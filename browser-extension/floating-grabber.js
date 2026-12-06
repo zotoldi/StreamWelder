@@ -46,6 +46,7 @@ shadow.querySelector("img").src = chrome.runtime.getURL("icons/StreamWelder.png"
 let items = [];
 let drag = null;
 let suppressClick = false;
+const POSITION_KEY = "grabberPosition";
 
 async function copy(value) {
   try { await navigator.clipboard.writeText(value); return true; }
@@ -153,6 +154,12 @@ fab.addEventListener("click", () => {
   panel.style.display = panel.style.display === "block" ? "none" : "block";
 });
 
+shadow.querySelector(".clear").addEventListener("click", async () => {
+  const result = await chrome.runtime.sendMessage({ action: "clearTabMedia" });
+  if (result?.ok) showFeedback("List cleared");
+  else showFeedback(result?.error || "Could not clear list");
+});
+
 shadow.querySelector(".close").addEventListener("click", () => {
   panel.style.display = "none";
 });
@@ -203,6 +210,8 @@ function onPointerUp(event) {
   window.removeEventListener("pointercancel", onPointerUp, true);
   if (wasDragged) {
     suppressClick = true;
+    const rect = fab.getBoundingClientRect();
+    void chrome.storage.local.set({ [POSITION_KEY]: { left: rect.left, top: rect.top } });
     setTimeout(() => { suppressClick = false; }, 250);
   }
 }
@@ -218,5 +227,17 @@ chrome.storage.onChanged.addListener(changes => {
   if (changes.enabled) void sync();
 });
 
-void sync();
+void (async () => {
+  const saved = await chrome.storage.local.get({ [POSITION_KEY]: null });
+  const position = saved[POSITION_KEY];
+  if (position && Number.isFinite(position.left) && Number.isFinite(position.top)) {
+    const left = Math.max(0, Math.min(window.innerWidth - 58, position.left));
+    const top = Math.max(0, Math.min(window.innerHeight - 58, position.top));
+    fab.style.left = left + "px";
+    fab.style.top = top + "px";
+    fab.style.right = "auto";
+    fab.style.bottom = "auto";
+  }
+  await sync();
+})();
 })();
