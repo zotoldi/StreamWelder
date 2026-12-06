@@ -340,13 +340,30 @@ internal sealed class MainForm : Form
 
     private void RefreshQueue()
     {
+        // Preserve the selected task while rebuilding the visible list.
+        var selected = taskList.SelectedItem as DownloadItem;
         taskList.BeginUpdate();
         taskList.Items.Clear();
         foreach (var item in queue) taskList.Items.Add(item);
         foreach (var item in active) taskList.Items.Add(item);
         foreach (var item in completed.AsEnumerable().Reverse().Take(10)) taskList.Items.Add(item);
+        if (selected is not null)
+        {
+            var selectedIndex = taskList.Items.IndexOf(selected);
+            if (selectedIndex >= 0) taskList.SelectedIndex = selectedIndex;
+        }
         taskList.EndUpdate();
+
         stats.Text = $"Queue: {queue.Count}    Active: {active.Count}    Completed: {completed.Count(x => x.State == "Completed")}    Errors: {failedCount}";
+        if (active.Count > 0)
+        {
+            var current = string.Join("  |  ", active.Select(x => $"{x.Name}: {x.ProgressText}"));
+            status.Text = $"Downloading: {current}";
+        }
+        else if (queue.Count > 0)
+        {
+            status.Text = $"Waiting in queue: {queue.Count}";
+        }
     }
 
     private static void DrawTaskItem(object? sender, DrawItemEventArgs e)
