@@ -2,6 +2,9 @@ name: Build StreamWelder 1.1 Test Package
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/direct-mp4-downloads
 
 permissions:
   contents: read
