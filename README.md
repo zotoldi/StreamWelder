@@ -25,6 +25,11 @@ The Windows x64 N_m3u8DL-RE engine is bundled with the StreamWelder package. No 
 1. Extract the StreamWelder 1.2.0 Windows x64 ZIP to a writable folder.
 2. Run `StreamWelder.exe`.
 3. Install the included `StreamWelder_Watcher.user.js` file in Tampermonkey to enable browser integration.
+4. Follow the included Tampermonkey installation guide:
+   - Hungarian: `TAMPERMONKEY_INSTALL_HU.html`
+   - English: `TAMPERMONKEY_INSTALL_EN.html`
+
+The guides walk through installing Tampermonkey, installing the StreamWelder Link Grabber userscript, and enabling Chrome's **Allow User Scripts** setting.
 
 No additional installation is needed for direct MP4/WEBM downloads or the M3U8/HLS engine. Settings are stored in the application folder, so extract StreamWelder somewhere your Windows user account can write to.
 
