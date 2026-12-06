@@ -703,13 +703,19 @@ internal sealed class MainForm : Form
                         {
                             context.Response.Headers["Access-Control-Allow-Origin"] = origin;
                             context.Response.Headers["Vary"] = "Origin";
-                            context.Response.Headers["Access-Control-Allow-Methods"] = "POST, OPTIONS";
+                            context.Response.Headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
                             context.Response.Headers["Access-Control-Allow-Headers"] = "Content-Type, X-StreamWelder-Key";
                         }
 
                         if (request.HttpMethod == "OPTIONS" && isExtensionOrigin)
                         {
                             context.Response.StatusCode = 204;
+                        }
+                        else if (request.HttpMethod == "GET" && isExtensionOrigin && request.Url?.AbsolutePath == "/health")
+                        {
+                            context.Response.StatusCode = 200;
+                            var bytes = Encoding.UTF8.GetBytes("StreamWelder bridge online");
+                            await context.Response.OutputStream.WriteAsync(bytes);
                         }
                         else if (request.HttpMethod == "POST" && isExtensionOrigin &&
                             (request.Url?.AbsolutePath is "/m3u8" or "/video") &&
