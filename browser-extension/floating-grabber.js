@@ -22,7 +22,7 @@ shadow.innerHTML = `
 .entry{display:flex;align-items:center;gap:7px;margin:6px 0;padding:8px;border:1px solid #393147;border-radius:9px;background:#292337}
 .kind{font-size:9px;font-weight:800;color:#ff9ac6}
 .info{min-width:0;flex:1}
-.info b,.info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:help}
+.info b,.info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:help;position:relative}.info b:hover::after,.info small:hover::after{content:attr(data-full);position:fixed;left:12px;top:12px;z-index:2147483647;max-width:min(520px,calc(100vw - 24px));padding:7px 9px;border:1px solid #655674;border-radius:7px;background:#17131f;color:#fff;box-shadow:0 4px 18px #000b;font:12px/1.4 Segoe UI,Arial;white-space:normal;overflow-wrap:anywhere;pointer-events:none}
 .info b{font-size:11px}
 .info small{font-size:10px;color:#a69bb7}
 .actions{display:flex;gap:4px;flex-wrap:wrap}
@@ -91,11 +91,11 @@ function render() {
       try { return new URL(item.url).pathname.split("/").pop() || item.url; }
       catch { return item.url; }
     })();
-    name.title = name.textContent;
+    name.title = name.textContent;\n    name.dataset.full = name.textContent;
 
     const url = document.createElement("small");
     url.textContent = item.url;
-    url.title = item.url;
+    url.title = item.url;\n    url.dataset.full = item.url;
     info.append(name, url);
 
     const actions = document.createElement("div");
