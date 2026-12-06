@@ -666,6 +666,7 @@ function Start-Download($Job,$Source){
 function Get-JobOutputBytes($Job){
  $total=[int64]0
  try{
+  if($Job.Type -eq 'MP4' -and $Job.OutputFile -and (Test-Path -LiteralPath $Job.OutputFile)){return [int64](Get-Item -LiteralPath $Job.OutputFile).Length}
   if(-not (Test-Path -LiteralPath $Job.SaveDir -PathType Container)){return [int64]0}
   $prefix=[string]$Job.Name
   if([string]::IsNullOrWhiteSpace($prefix)){return [int64]0}
@@ -762,7 +763,7 @@ $addDirect.Add_Click({
  if([string]::IsNullOrWhiteSpace($base) -or $base -match '^(index|master|playlist|manifest|media|chunklist|video|hls)$'){$base='m3u8_'+(Get-Date -Format 'yyyyMMdd_HHmmss_fff')}
  $type=if($u -match '(?i)\.mp4(?:[?#].*)?$'){'MP4'}else{'M3U8'}
  $job=[pscustomobject]@{Type=$type;Name=$base;Threads=[int]$threads.SelectedItem;Url=$u;Title=$base;Referer='';Process=$null;Log=$null;LastLength=0;Started=$null;ProgressText=(T 'sorban');FailureCategory='';FailureHint='';State='Queued'}
- [void]$script:Queue.Add($job);$urlBox.Clear();Refresh-View;$status.Text=(T 'M3U8 hozzáadva: ')+$base;Start-QueueIfAuto
+ [void]$script:Queue.Add($job);$urlBox.Clear();Refresh-View;$status.Text=(T 'Videó hozzáadva: ')+$base;Start-QueueIfAuto
 })
 $moveUp.Add_Click({
  $i=$list.SelectedIndex
@@ -837,7 +838,7 @@ $bridgeTimer.Add_Tick({
     $title=[string]$item.title
     if($u -match '^https?://.+\.(?:m3u8|mp4)(?:[?#].*)?$'){
      if(Test-UrlAlreadyQueued $u){
-      $logBox.AppendText("Duplicate M3U8 skipped: $title`r`n")
+      $logBox.AppendText("Duplicate video skipped: $title`r`n")
       $status.Text=(T 'A böngészőből érkező link már szerepel a sorban vagy fut.')
      } else {
      $safeTitle=Remove-WebsiteTitleSuffix $title
@@ -852,7 +853,7 @@ $bridgeTimer.Add_Tick({
      $job=[pscustomobject]@{Type=$type;Name=$safeTitle;Threads=[int]$threads.SelectedItem;Url=$u;Title=$safeTitle;Referer=[string]$item.referer;Process=$null;Log=$null;LastLength=0;Started=$null;ProgressText=(T 'sorban');FailureCategory='';FailureHint='';State='Queued'}
      [void]$script:Queue.Add($job)
      $logBox.AppendText("Automatically received from browser ($type): $safeTitle`r`n")
-     $status.Text=(T 'Automatikusan átvett M3U8-linkek: ')+$script:Queue.Count
+     $status.Text=(T 'Automatikusan átvett videólinkek: ')+$script:Queue.Count
      Refresh-View
       Start-QueueIfAuto
      }
