@@ -420,7 +420,7 @@ $languageSelect.Add_SelectedIndexChanged({
   [Windows.Forms.MessageBox]::Show($languageMessage,$languageCaption,'OK','Information') | Out-Null
  }
 })
-$s=Add-Label (T 'Közvetlen videólinkek letöltése') 24 52 790 25;$s.ForeColor=[Drawing.Color]::FromArgb(190,169,220)
+$s=Add-Label (T 'Közvetlen videólinkek letöltése') 24 62 790 20;$s.ForeColor=[Drawing.Color]::FromArgb(190,169,220)
 [void](Add-Label (T 'M3U8 / MP4 / WebM hivatkozás') 24 88 500)
 $urlBox=New-Object Windows.Forms.TextBox;$urlBox.Location=[Drawing.Point]::new(24,114);$urlBox.Size=[Drawing.Size]::new(620,28);$urlBox.BackColor=[Drawing.Color]::FromArgb(30,25,44);$urlBox.ForeColor=[Drawing.Color]::FromArgb(250,244,255);$urlBox.BorderStyle='FixedSingle';$form.Controls.Add($urlBox)
 $paste=Add-Button (T 'Beillesztés') 655 111 165;$paste.Add_Click({try{$urlBox.Text=[Windows.Forms.Clipboard]::GetText()}catch{}})
