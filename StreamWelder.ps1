@@ -808,7 +808,7 @@ $remove.Add_Click({
 })
 $clear.Add_Click({$script:Queue.Clear();Refresh-View})
 $start.Add_Click({
- if(-not(Test-Path $Downloader)){[Windows.Forms.MessageBox]::Show((T 'Másold az N_m3u8DL-RE.exe fájlt a program mappájába!'))|Out-Null;return}
+ if(@($script:Queue | Where-Object {$_.Type -eq 'M3U8'}).Count -gt 0 -and -not(Test-Path $Downloader)){[Windows.Forms.MessageBox]::Show((T 'Másold az N_m3u8DL-RE.exe fájlt a program mappájába!'))|Out-Null;return}
  if($script:Queue.Count -eq 0){return}
  $script:RunStarted=$true;$start.Enabled=$false
  $status.Text=(T 'A közvetlen M3U8-letöltési sor fut.')
@@ -817,7 +817,7 @@ $start.Add_Click({
 
 function Start-QueueIfAuto {
  if($autoStartCheck.Checked -and $script:Queue.Count -gt 0 -and -not $script:RunStarted){
-  if(-not (Test-Path $Downloader)){$status.Text=(T 'Automatikus indítás: hiányzik az N_m3u8DL-RE.exe');return}
+  if(@($script:Queue | Where-Object {$_.Type -eq 'M3U8'}).Count -gt 0 -and -not (Test-Path $Downloader)){$status.Text=(T 'Automatikus indítás: hiányzik az N_m3u8DL-RE.exe');return}
   $script:RunStarted=$true;$start.Enabled=$false
   $status.Text=(T 'Automatikus letöltésindítás aktív.')
   $timer.Start()
@@ -870,7 +870,7 @@ $timer.Add_Tick({try{
  $limit=[int]$parallel.Value
  while($script:Active.Count -lt $limit -and $script:Queue.Count -gt 0){
    $next=$script:Queue[0];$script:Queue.RemoveAt(0)
-   $directSource=[pscustomobject]@{url=$next.Url;title=$next.Title}
+   $directSource=[pscustomobject]@{url=$next.Url;title=$next.Title;referer=$next.Referer}
    Start-Download $next $directSource
    $logBox.AppendText("M3U8 download started: $($next.Name)`r`n")
   }
