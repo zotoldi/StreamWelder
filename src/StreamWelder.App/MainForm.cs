@@ -26,7 +26,7 @@ internal sealed class MainForm : Form
     private readonly Label stats = new();
     private readonly TextBox logBox = new();
     private readonly ProgressBar overall = new();
-    private readonly Button startButton;
+    private Button startButton = null!;
     private readonly ComboBox language = new();
 
     public MainForm()
