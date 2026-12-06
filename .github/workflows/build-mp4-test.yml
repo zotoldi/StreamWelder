@@ -1,4 +1,4 @@
-name: Build StreamWelder MP4 Test Package
+name: Build StreamWelder 1.1 Test Package
 
 on:
   workflow_dispatch:
@@ -39,7 +39,7 @@ jobs:
       - name: Build test packages
         shell: pwsh
         run: |
-          $version = "1.0.0-mp4-test"
+          $version = "1.1.0-test"
           New-Item -ItemType Directory -Path "dist" -Force | Out-Null
           Invoke-PS2EXE -inputFile "StreamWelder.ps1" -outputFile "dist/StreamWelder.exe" -noConsole -title "StreamWelder 1.1.0" -iconFile "StreamWelder.ico" -version "1.1.0.0" -requireAdmin $false
 
@@ -54,8 +54,8 @@ jobs:
             "LICENSE",
             "CHANGELOG.md"
           )
-          $exeDir = "dist/StreamWelder-MP4-Test-Windows-x64"
-          $psDir = "dist/StreamWelder-MP4-Test-PowerShell"
+          $exeDir = "dist/StreamWelder-1.1-Test-Windows-x64"
+          $psDir = "dist/StreamWelder-1.1-Test-PowerShell"
           New-Item -ItemType Directory -Path $exeDir,$psDir -Force | Out-Null
           Copy-Item "dist/StreamWelder.exe" $exeDir
           Copy-Item "StreamWelder.ps1" $psDir
@@ -65,15 +65,15 @@ jobs:
               Copy-Item $file $psDir
             }
           }
-          Compress-Archive -Path "$exeDir/*" -DestinationPath "dist/StreamWelder-MP4-Test-Windows-x64.zip" -Force
-          Compress-Archive -Path "$psDir/*" -DestinationPath "dist/StreamWelder-MP4-Test-PowerShell.zip" -Force
+          Compress-Archive -Path "$exeDir/*" -DestinationPath "dist/StreamWelder-1.1-Test-Windows-x64.zip" -Force
+          Compress-Archive -Path "$psDir/*" -DestinationPath "dist/StreamWelder-1.1-Test-PowerShell.zip" -Force
 
       - name: Upload test packages
         uses: actions/upload-artifact@v6
         with:
-          name: StreamWelder-MP4-Test-${{ github.run_number }}
+          name: StreamWelder-1.1-Test-${{ github.run_number }}
           path: |
-            dist/StreamWelder-MP4-Test-Windows-x64.zip
-            dist/StreamWelder-MP4-Test-PowerShell.zip
+            dist/StreamWelder-1.1-Test-Windows-x64.zip
+            dist/StreamWelder-1.1-Test-PowerShell.zip
           if-no-files-found: error
           retention-days: 30
