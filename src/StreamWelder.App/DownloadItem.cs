@@ -21,6 +21,8 @@ internal sealed class DownloadItem
     public long LastBytes { get; set; }
     public DateTime LastSampleAt { get; set; }
     public string CurrentSpeed { get; set; } = "N/A";
+    public double SmoothedSpeedMbps { get; set; }
+    public bool HasSpeedSample { get; set; }
     public string AverageSpeed { get; set; } = "N/A";
     public string FailureDetails { get; set; } = "";
     public string LatestConsoleLine { get; set; } = "";
