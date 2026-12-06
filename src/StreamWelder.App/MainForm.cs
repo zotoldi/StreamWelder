@@ -98,7 +98,7 @@ internal sealed class MainForm : Form
     private void AddHeader()
     {
         AddLabel("StreamWelder", 105, 13, 250, 30, 15F, true);
-        AddLabel("1.2.0  |  .NET edition preview", 105, 38, 300, 22, 8.5F, false, MutedColor);
+        AddLabel("1.2.0  |  Windows edition", 105, 38, 300, 22, 8.5F, false, MutedColor);
 
         var langLabel = AddLabel(Tr("Language", "Nyelv"), 610, 16, 75, 24, 8.5F, false, MutedColor);
         language.Location = new Point(685, 12);
