@@ -77,7 +77,7 @@ internal static class DownloadEngine
         }
         item.Process = process;
         item.State = "Downloading";
-        item.ProgressText = "Starting…";
+        item.ProgressText = DownloadItem.UseHungarian ? "Indítás…" : "Starting…";
         return process;
     }
 
