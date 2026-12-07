@@ -297,9 +297,13 @@ internal sealed class MainForm : Form
             if (!isManual || settings.DuplicateBehavior == "Reject") return;
             if (settings.DuplicateBehavior == "Ask")
             {
+                // Give the confirmation dialog an explicit owner. Without an owner,
+                // Windows may place the modal dialog behind this TopMost main window.
+                // Owning it by the main form keeps the prompt accessible above StreamWelder.
                 var answer = MessageBox.Show(
+                    this,
                     Tr("This link is already in the download queue. Add it again anyway?", "Ez a link már szerepel a letöltési sorban. Ennek ellenére hozzáadod még egyszer?"),
-                    Tr("Duplicate link", "Duplikált link"),
+                    Tr("Duplicate link", "Duplikáció"),
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (answer != DialogResult.Yes) return;
             }
