@@ -167,7 +167,7 @@ internal sealed class MainForm : Form
         {
             var count = completed.Count;
             completed.Clear();
-            logBox.AppendText($"Cleared {count} completed tasks.\r\n");
+            logBox.AppendText(Tr($"Cleared {count} completed tasks.\r\n", $"Törölt befejezett feladatok: {count}.\r\n"));
             RefreshQueue();
         };
     }
@@ -348,7 +348,7 @@ internal sealed class MainForm : Form
         urlBox.Clear();
         RefreshQueue();
         status.Text = Tr($"Added {type} to queue: {name}", $"Hozzáadva a várólistához ({type}): {name}");
-        logBox.AppendText($"Added {type}: {name}\r\n");
+        logBox.AppendText(Tr($"Added {type}: {name}\r\n", $"Hozzáadva ({type}): {name}\r\n"));
         if (autoStart.Checked) StartQueue();
     }
 
@@ -409,7 +409,7 @@ internal sealed class MainForm : Form
         {
             if (queue.Remove(selected))
             {
-                logBox.AppendText($"Removed from queue: {selected.Name}\r\n");
+                logBox.AppendText(Tr($"Removed from queue: {selected.Name}\r\n", $"Eltávolítva a várólistából: {selected.Name}\r\n"));
             }
             else if (cancelActive && active.Remove(selected))
             {
@@ -421,11 +421,11 @@ internal sealed class MainForm : Form
                 selected.State = "Cancelled";
                 selected.ProgressText = "Cancelled";
                 completed.Add(selected);
-                logBox.AppendText($"Cancelled: {selected.Name}\r\n");
+                logBox.AppendText(Tr($"Cancelled: {selected.Name}\r\n", $"Megszakítva: {selected.Name}\r\n"));
             }
             else if (completed.Remove(selected))
             {
-                logBox.AppendText($"Removed from list: {selected.Name}\r\n");
+                logBox.AppendText(Tr($"Removed from list: {selected.Name}\r\n", $"Eltávolítva a listából: {selected.Name}\r\n"));
             }
         }
 
@@ -568,7 +568,7 @@ internal sealed class MainForm : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Could not save settings:\r\n{ex.Message}", "StreamWelder settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(Tr($"Could not save settings:\r\n{ex.Message}", $"A beállítások mentése nem sikerült:\r\n{ex.Message}"), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
@@ -599,7 +599,7 @@ internal sealed class MainForm : Form
                 active.Add(item);
                 if (item.Type is "MP4" or "WEBM")
                     _ = DownloadEngine.ProbeTotalBytesAsync(item);
-                logBox.AppendText($"Started {item.Type}: {item.Name}\r\n");
+                logBox.AppendText(Tr($"Started {item.Type}: {item.Name}\r\n", $"Elindítva ({item.Type}): {item.Name}\r\n"));
             }
             catch (Exception ex)
             {
@@ -609,7 +609,7 @@ internal sealed class MainForm : Form
                 item.FailureDetails = ex.ToString();
                 completed.Add(item);
                 failedCount++;
-                logBox.AppendText($"START ERROR: {item.Name}\r\n{ex.Message}\r\n");
+                logBox.AppendText(Tr($"START ERROR: {item.Name}\r\n{ex.Message}\r\n", $"INDÍTÁSI HIBA: {item.Name}\r\n{ex.Message}\r\n"));
                 status.Text = ex.Message;
                 if (item.Type == "M3U8" && ex is FileNotFoundException)
                     MessageBox.Show(ex.Message, Tr("M3U8 engine missing", "Hiányzó M3U8 letöltőmotor"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -723,7 +723,7 @@ internal sealed class MainForm : Form
                 {
                     item.State = "Completed";
                     item.ProgressText = Tr("Completed", "Befejezve");
-                    logBox.AppendText($"Completed: {item.Name}\r\n");
+                    logBox.AppendText(Tr($"Completed: {item.Name}\r\n", $"Befejezve: {item.Name}\r\n"));
                     SaveHistory(item, "Sikeres");
                     if (!string.IsNullOrWhiteSpace(item.LogPath)) try { File.Delete(item.LogPath); } catch { }
                 }
@@ -734,7 +734,7 @@ internal sealed class MainForm : Form
                     item.ProgressText = Tr($"Exit code {exitCode}", $"Kilépési kód: {exitCode}");
                     item.FailureDetails = ReadLogTail(item.LogPath);
                     DownloadEngine.CleanupInterruptedArtifacts(item, settings.SaveDir);
-                    logBox.AppendText($"FAILED: {item.Name} (exit {exitCode})\r\n{item.FailureDetails}\r\n");
+                    logBox.AppendText(Tr($"FAILED: {item.Name} (exit {exitCode})\r\n{item.FailureDetails}\r\n", $"SIKERTELEN: {item.Name} (kilépési kód: {exitCode})\r\n{item.FailureDetails}\r\n"));
                     SaveHistory(item, "Hiba");
                 }
                 active.Remove(item);
@@ -853,7 +853,7 @@ internal sealed class MainForm : Form
             if (!File.Exists(path)) File.AppendAllText(path, "Datum,Link,Szalak,Fajlnev,Masodperc,Eredmeny,MentesiMappa,HibaTipus,HibaUzenet,Tipus\r\n", Encoding.UTF8);
             File.AppendAllText(path, line + "\r\n", Encoding.UTF8);
         }
-        catch (Exception ex) { logBox.AppendText($"History save failed: {ex.Message}\r\n"); }
+        catch (Exception ex) { logBox.AppendText(Tr($"History save failed: {ex.Message}\r\n", $"Az előzmények mentése nem sikerült: {ex.Message}\r\n")); }
     }
 
     private void CleanupStaleProgramArtifacts()
@@ -863,7 +863,7 @@ internal sealed class MainForm : Form
             var interruptedMarker = Path.Combine(appDir, "StreamWelder.interrupted.json");
             if (File.Exists(interruptedMarker))
             {
-                logBox.AppendText("A previous session ended during a download. Cleaning leftover temporary files.\r\n");
+                logBox.AppendText(Tr("A previous session ended during a download. Cleaning leftover temporary files.\r\n", "Az előző munkamenet letöltés közben szakadt meg. A hátramaradt ideiglenes fájlok törlése.\r\n"));
                 File.Delete(interruptedMarker);
             }
 
