@@ -6,7 +6,7 @@ const pendingAutoSend=new Set();
 const tabEpoch=new Map();
 const navigationUrls=new Map();
 
-function classify(value){try{const u=new URL(value),p=u.pathname.toLowerCase();if(/\\.mp4$/.test(p))return"MP4";if(/\\.webm$/.test(p)||/^video\\d+\\.videa\\.hu$/i.test(u.hostname))return"WEBM";if(/\\.m3u8$/.test(p)||/m3u8/i.test(p))return"M3U8";}catch{}return null;}
+function classify(value){try{const u=new URL(value),p=u.pathname.toLowerCase();if(/\.mp4$/.test(p))return"MP4";if(/\.webm$/.test(p)||/^video\d+\.videa\.hu$/i.test(u.hostname))return"WEBM";if(/\.m3u8$/.test(p)||/m3u8/i.test(p))return"M3U8";}catch{}return null;}
 async function getItems(tabId){const{detected=[]}=await chrome.storage.local.get({detected:[]});return detected.filter(x=>x.tabId===tabId);}
 async function updateTab(tabId){try{await chrome.tabs.sendMessage(tabId,{action:"mediaUpdated",items:await getItems(tabId)});}catch{}}
 async function resetTabMedia(tabId){
