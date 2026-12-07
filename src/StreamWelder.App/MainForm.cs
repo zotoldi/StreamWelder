@@ -253,7 +253,7 @@ internal sealed class MainForm : Form
 
     private void AddStatusArea()
     {
-        status.Text = Tr("The .NET interface preview is running. Download engine is not connected yet.", "A .NET kezelőfelület előnézete fut. A letöltőmotor még nincs csatlakoztatva.");
+        status.Text = Tr("Initializing downloader and browser bridge…", "A letöltő és a böngészőkapcsolat indítása…");
         status.Location = new Point(24, 548);
         status.Size = new Size(876, 22);
         status.ForeColor = Color.FromArgb(202, 184, 226);
@@ -417,7 +417,7 @@ internal sealed class MainForm : Form
                 selected.Process?.Dispose();
                 selected.Process = null;
                 var cleanupResult = DownloadEngine.CleanupInterruptedArtifacts(selected, settings.SaveDir);
-                logBox.AppendText(cleanupResult + "\r\n");
+                logBox.AppendText(LocalizeCleanupResult(cleanupResult) + "\r\n");
                 selected.State = "Cancelled";
                 selected.ProgressText = "Cancelled";
                 completed.Add(selected);
@@ -506,6 +506,17 @@ internal sealed class MainForm : Form
     }
 
     private string Tr(string english, string hungarian) => settings.Language == "hu" ? hungarian : english;
+
+    private string LocalizeCleanupResult(string message)
+    {
+        if (settings.Language != "hu") return message;
+        if (message.StartsWith("Cleanup OK:", StringComparison.Ordinal))
+            return message.Replace("Cleanup OK:", "Takarítás rendben:", StringComparison.Ordinal)
+                .Replace("deleted isolated M3U8 temp directory", "elkülönített M3U8 ideiglenes mappa törölve", StringComparison.Ordinal);
+        if (message.StartsWith("CLEANUP FAILED:", StringComparison.Ordinal))
+            return message.Replace("CLEANUP FAILED:", "TAKARÍTÁSI HIBA:", StringComparison.Ordinal);
+        return message == "Cleanup finished." ? "Takarítás befejezve." : message;
+    }
 
     private Label AddLabel(string text, int x, int y, int width, int height = 24, float size = 9F, bool bold = false, Color? color = null)
     {
@@ -768,9 +779,9 @@ internal sealed class MainForm : Form
             var type = Get("type");
             var manual = root.TryGetProperty("manual", out var manualValue) && manualValue.ValueKind == JsonValueKind.True;
             AddUrl(url, Get("title"), Get("referer"), Get("origin"), Get("userAgent"), manual);
-            uiLogItems.Enqueue($"Browser handoff received ({type}): {url}");
+            uiLogItems.Enqueue(Tr($"Browser handoff received ({type}): {url}", $"Böngészőből érkezett ({type}): {url}"));
         }
-        catch (Exception ex) { uiLogItems.Enqueue($"Browser handoff error: {ex.Message}"); }
+        catch (Exception ex) { uiLogItems.Enqueue(Tr($"Browser handoff error: {ex.Message}", $"Böngészőátadási hiba: {ex.Message}")); }
     }
 
     private void StartBrowserBridge()
@@ -833,7 +844,7 @@ internal sealed class MainForm : Form
         catch (Exception ex)
         {
             bridgeListener = null;
-            uiLogItems.Enqueue($"Browser bridge unavailable: {ex.Message}");
+            uiLogItems.Enqueue(Tr($"Browser bridge unavailable: {ex.Message}", $"A böngészőkapcsolat nem érhető el: {ex.Message}"));
         }
     }
 
