@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0 – browser integration and localization
+
+- Added a native Chromium Manifest V3 browser extension for Chrome and Opera GX.
+- Added detection of M3U8, MP4 and WEBM media requests by the browser extension.
+- Added the extension popup and floating Grabber, with saved floating-button position.
+- Added optional handoff from the extension to the desktop application; automatic handoff is off by default.
+- Added duplicate-link handling preferences for asking, allowing or rejecting repeated links.
+- Kept the Tampermonkey Link Grabber available as an alternative browser integration.
+- Expanded Hungarian and English localization across the desktop application's interface, download states and error messages.
+- Added multi-selection of download tasks.
+- Improved task-list selection behavior while the list refreshes.
+
 ## 1.2.0 – first .NET release
 
 - Replaced the previous PowerShell interface with a native .NET 10 / Windows Forms application.
