@@ -27,6 +27,11 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
     resetTabMedia(tabId).then(()=>reply({ok:true})).catch(e=>reply({ok:false,error:e.message}));
     return true;
   }
+  if(m?.action==="spaNavigation"&&typeof m.url==="string"){
+    if(!Number.isInteger(tabId)){reply({ok:false,error:"Could not identify source tab."});return;}
+    handleHistoryNavigation(tabId,m.url).then(()=>reply({ok:true})).catch(e=>reply({ok:false,error:e.message}));
+    return true;
+  }
   if(m?.action==="getTabMedia"){
     if(!Number.isInteger(tabId)){reply({ok:false,items:[]});return;}
     getItems(tabId).then(items=>reply({ok:true,items})).catch(e=>reply({ok:false,error:e.message,items:[]}));
@@ -91,12 +96,15 @@ chrome.webNavigation.onCommitted.addListener(details=>{
   navigationUrls.set(details.tabId,details.url);
   void resetTabMedia(details.tabId);
 });
+async function handleHistoryNavigation(tabId,url){
+  if(typeof url!=="string")return;
+  if(navigationUrls.get(tabId)===url)return;
+  navigationUrls.set(tabId,url);
+  await resetTabMedia(tabId);
+}
 chrome.webNavigation.onHistoryStateUpdated.addListener(details=>{
   if(details.frameId!==0)return;
-  const previous=navigationUrls.get(details.tabId);
-  if(previous===details.url)return;
-  navigationUrls.set(details.tabId,details.url);
-  void resetTabMedia(details.tabId);
+  void handleHistoryNavigation(details.tabId,details.url);
 });
 
 chrome.tabs.onUpdated.addListener((tabId,change,tab)=>{
