@@ -79,31 +79,22 @@ function render() {
   for (const item of items) {
     const row = document.createElement("div");
     row.className = "entry";
-
     const kind = document.createElement("span");
     kind.className = "kind";
     kind.textContent = item.type;
-
     const info = document.createElement("div");
     info.className = "info";
-
     const name = document.createElement("b");
-    name.textContent = item.title || (() => {
-      try { return new URL(item.url).pathname.split("/").pop() || item.url; }
-      catch { return item.url; }
-    })();
+    name.textContent = item.title || (() => { try { return new URL(item.url).pathname.split("/").pop() || item.url; } catch { return item.url; } })();
     name.title = name.textContent;
     name.dataset.full = name.textContent;
-
     const url = document.createElement("small");
     url.textContent = item.url;
     url.title = item.url;
     url.dataset.full = item.url;
     info.append(name, url);
-
     const actions = document.createElement("div");
     actions.className = "actions";
-
     const send = document.createElement("button");
     send.className = "act";
     send.type = "button";
@@ -112,26 +103,20 @@ function render() {
     send.onclick = async () => {
       send.disabled = true;
       const result = await chrome.runtime.sendMessage({ action: "sendToStreamWelder", url: item.url });
-      if (!result?.ok) {
-        send.disabled = false;
-        send.title = result?.error || "Could not send link";
-      }
+      if (!result?.ok) { send.disabled = false; send.title = result?.error || "Could not send link"; }
     };
-
     const copyName = document.createElement("button");
     copyName.className = "act";
     copyName.type = "button";
     copyName.textContent = "Copy name";
     copyName.title = "Copy full name";
     copyName.onclick = () => copyWithFeedback(copyName, name.textContent, "Copy name");
-
     const copyUrl = document.createElement("button");
     copyUrl.className = "act";
     copyUrl.type = "button";
     copyUrl.textContent = "Copy URL";
     copyUrl.title = "Copy full URL";
     copyUrl.onclick = () => copyWithFeedback(copyUrl, item.url, "Copy URL");
-
     actions.append(send, copyName, copyUrl);
     row.append(kind, info, actions);
     list.append(row);
@@ -149,37 +134,34 @@ async function sync() {
 }
 
 fab.addEventListener("click", () => {
-  if (suppressClick) {
-    suppressClick = false;
-    return;
-  }
+  if (suppressClick) { suppressClick = false; return; }
   panel.style.display = panel.style.display === "block" ? "none" : "block";
 });
 
 shadow.querySelector(".clear").addEventListener("click", async () => {
+  // Clear the visible list immediately; do not rely solely on a follow-up
+  // tabs.sendMessage event, which may be missed while the page is navigating.
+  const previousItems = items;
+  items = [];
+  render();
   const result = await chrome.runtime.sendMessage({ action: "clearTabMedia" });
-  if (result?.ok) showFeedback("List cleared");
-  else showFeedback(result?.error || "Could not clear list");
+  if (result?.ok) {
+    showFeedback("List cleared");
+  } else {
+    items = previousItems;
+    render();
+    showFeedback(result?.error || "Could not clear list");
+    void sync();
+  }
 });
 
-shadow.querySelector(".close").addEventListener("click", () => {
-  panel.style.display = "none";
-});
+shadow.querySelector(".close").addEventListener("click", () => { panel.style.display = "none"; });
 
-// Track the pointer on window instead of capturing it on the button. This avoids
-// pages that interfere with pointer capture leaving the button stuck to the cursor.
 fab.addEventListener("pointerdown", event => {
   if (event.button !== 0) return;
   event.preventDefault();
   const rect = fab.getBoundingClientRect();
-  drag = {
-    pointerId: event.pointerId,
-    startX: event.clientX,
-    startY: event.clientY,
-    left: rect.left,
-    top: rect.top,
-    moved: false
-  };
+  drag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, left: rect.left, top: rect.top, moved: false };
   window.addEventListener("pointermove", onPointerMove, true);
   window.addEventListener("pointerup", onPointerUp, true);
   window.addEventListener("pointercancel", onPointerUp, true);
@@ -189,11 +171,9 @@ function onPointerMove(event) {
   if (!drag || event.pointerId !== drag.pointerId) return;
   const dx = event.clientX - drag.startX;
   const dy = event.clientY - drag.startY;
-
   if (!drag.moved && Math.hypot(dx, dy) < 6) return;
   drag.moved = true;
   suppressClick = true;
-
   const left = Math.max(0, Math.min(window.innerWidth - fab.offsetWidth, drag.left + dx));
   const top = Math.max(0, Math.min(window.innerHeight - fab.offsetHeight, drag.top + dy));
   fab.style.left = left + "px";
@@ -219,10 +199,7 @@ function onPointerUp(event) {
 }
 
 chrome.runtime.onMessage.addListener(message => {
-  if (message?.action === "mediaUpdated") {
-    items = message.items || [];
-    render();
-  }
+  if (message?.action === "mediaUpdated") { items = message.items || []; render(); }
 });
 
 chrome.storage.onChanged.addListener(changes => {
