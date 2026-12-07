@@ -1,0 +1,52 @@
+name: Validate browser extension and desktop bridge
+
+on:
+  pull_request:
+    paths:
+      - "browser-extension/**"
+      - "src/StreamWelder.App/**"
+      - ".github/workflows/validate-browser-extension.yml"
+  push:
+    branches:
+      - "feature/browser-extension-mv3"
+    paths:
+      - "browser-extension/**"
+      - "src/StreamWelder.App/**"
+      - ".github/workflows/validate-browser-extension.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Validate extension manifest
+        shell: pwsh
+        run: |
+          $manifest = Get-Content "browser-extension/manifest.json" -Raw | ConvertFrom-Json
+          if ($manifest.manifest_version -ne 3) { throw "Manifest V3 is required." }
+          if (-not $manifest.permissions.Contains("webRequest")) { throw "webRequest permission is missing." }
+          if (-not (Test-Path "browser-extension/floating-grabber.js")) { throw "Floating grabber script is missing." }
+          if (-not (Test-Path "browser-extension/history-hook.js")) { throw "History hook script is missing." }
+          if (-not (Test-Path "browser-extension/locale.js")) { throw "Locale script is missing." }
+
+      - name: Check extension JavaScript syntax
+        shell: pwsh
+        run: |
+          node --check browser-extension/service-worker.js
+          node --check browser-extension/popup.js
+          node --check browser-extension/floating-grabber.js
+          node --check browser-extension/history-hook.js
+          node --check browser-extension/locale.js
+
+      - name: Build desktop application
+        run: dotnet build "src/StreamWelder.App/StreamWelder.App.csproj" -c Release

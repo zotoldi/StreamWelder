@@ -5,6 +5,8 @@ namespace StreamWelder;
 
 internal static class DownloadEngine
 {
+    private static string Tr(string english, string hungarian) => DownloadItem.UseHungarian ? hungarian : english;
+
     private const string UserAgentFallback = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36";
 
     public static Process Start(DownloadItem item, string appDirectory, string saveDirectory)
@@ -32,7 +34,7 @@ internal static class DownloadEngine
         if (item.Type is "MP4" or "WEBM")
         {
             var curl = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "curl.exe");
-            if (!File.Exists(curl)) throw new FileNotFoundException("Windows curl.exe was not found.", curl);
+            if (!File.Exists(curl)) throw new FileNotFoundException(Tr("Windows curl.exe was not found.", "A Windows curl.exe nem található."), curl);
             var extension = item.Type == "WEBM" ? ".webm" : ".mp4";
             item.OutputFile = GetUniquePath(saveDirectory, item.Name, extension);
             startInfo.FileName = curl;
@@ -59,7 +61,7 @@ internal static class DownloadEngine
         {
             var downloader = Path.Combine(appDirectory, "N_m3u8DL-RE.exe");
             if (!File.Exists(downloader))
-                throw new FileNotFoundException("N_m3u8DL-RE.exe is missing. Place it next to StreamWelder.exe.", downloader);
+                throw new FileNotFoundException(Tr("N_m3u8DL-RE.exe is missing. Place it next to StreamWelder.exe.", "Az N_m3u8DL-RE.exe nem található. Helyezd a StreamWelder.exe mellé."), downloader);
             startInfo.FileName = downloader;
             foreach (var arg in new[] { item.Url, "--thread-count", item.Threads.ToString(), "--auto-select", "--tmp-dir", item.TempRootDirectory!, "--save-dir", saveDirectory, "--save-name", item.Name })
                 startInfo.ArgumentList.Add(arg);
@@ -69,7 +71,7 @@ internal static class DownloadEngine
         }
 
         var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
-        if (!process.Start()) throw new InvalidOperationException("The download process could not be started.");
+        if (!process.Start()) throw new InvalidOperationException(Tr("The download process could not be started.", "A letöltési folyamatot nem sikerült elindítani."));
         if (item.Type == "M3U8")
         {
             _ = CaptureConsoleOutputAsync(process.StandardOutput, item.LogPath!, item);
@@ -77,7 +79,7 @@ internal static class DownloadEngine
         }
         item.Process = process;
         item.State = "Downloading";
-        item.ProgressText = "Starting…";
+        item.ProgressText = DownloadItem.UseHungarian ? "Indítás…" : "Starting…";
         return process;
     }
 
