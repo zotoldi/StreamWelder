@@ -48,7 +48,8 @@ internal sealed class MainForm : Form
     {
         settingsPath = Path.Combine(appDir, "StreamWelder.settings.json");
         settings = AppSettings.Load(settingsPath);
-        Text = Tr("StreamWelder 1.2.0 – Video Downloader", "StreamWelder 1.2.0 – Videóletöltő");
+        DownloadItem.UseHungarian = settings.Language == "hu";
+        Text = Tr("StreamWelder 1.3.0 – Video Downloader", "StreamWelder 1.3.0 – Videóletöltő");
         ClientSize = new Size(914, 792);
         MinimumSize = new Size(930, 830);
         StartPosition = FormStartPosition.CenterScreen;
@@ -100,7 +101,7 @@ internal sealed class MainForm : Form
     private void AddHeader()
     {
         AddLabel("StreamWelder", 105, 13, 250, 30, 15F, true);
-        AddLabel("1.2.0  |  Windows edition", 105, 38, 300, 22, 8.5F, false, MutedColor);
+        AddLabel("1.3.0  |  Windows edition", 105, 38, 300, 22, 8.5F, false, MutedColor);
 
         var langLabel = AddLabel(Tr("Language", "Nyelv"), 610, 16, 75, 24, 8.5F, false, MutedColor);
         language.Location = new Point(685, 12);
@@ -125,7 +126,7 @@ internal sealed class MainForm : Form
     private void AddDownloadEntry()
     {
         AddLabel(Tr("DIRECT VIDEO LINKS", "KÖZVETLEN VIDEÓLINKEK"), 24, 62, 790, 20, 9F, true, MutedColor);
-        AddLabel("M3U8 / MP4 / WebM URL", 24, 88, 500);
+        AddLabel(Tr("M3U8 / MP4 / WebM URL", "M3U8 / MP4 / WebM hivatkozás"), 24, 88, 500);
         urlBox.Location = new Point(24, 114);
         urlBox.Size = new Size(620, 28);
         StyleField(urlBox);
@@ -200,7 +201,7 @@ internal sealed class MainForm : Form
         duplicateBehavior.Location = new Point(535, 428);
         duplicateBehavior.Size = new Size(230, 28);
         duplicateBehavior.DropDownStyle = ComboBoxStyle.DropDownList;
-        duplicateBehavior.Items.AddRange(["Ask every time", "Always allow", "Always reject"]);
+        duplicateBehavior.Items.AddRange(settings.Language == "hu" ? ["Mindig kérdezzen", "Mindig engedélyezze", "Mindig utasítsa el"] : ["Ask every time", "Always allow", "Always reject"]);
         duplicateBehavior.SelectedIndex = settings.DuplicateBehavior switch { "Allow" => 1, "Reject" => 2, _ => 0 };
         StyleField(duplicateBehavior);
         duplicateBehavior.SelectedIndexChanged += (_, _) => { settings.DuplicateBehavior = duplicateBehavior.SelectedIndex switch { 1 => "Allow", 2 => "Reject", _ => "Ask" }; SaveSettings(); };
@@ -490,7 +491,8 @@ internal sealed class MainForm : Form
         var selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
         var item = list.Items[e.Index]?.ToString() ?? string.Empty;
         var back = selected ? Color.FromArgb(66, 39, 91) : e.Index % 2 == 0 ? Color.FromArgb(17, 14, 28) : Color.FromArgb(23, 19, 36);
-        var fore = item.StartsWith("QUEUED", StringComparison.Ordinal) ? Color.FromArgb(205, 184, 239) : Color.FromArgb(224, 216, 239);
+        var queued = list.Items[e.Index] is DownloadItem downloadItem && downloadItem.State == "Queued";
+        var fore = queued ? Color.FromArgb(205, 184, 239) : Color.FromArgb(224, 216, 239);
         using var brush = new SolidBrush(back);
         using var textBrush = new SolidBrush(fore);
         e.Graphics.FillRectangle(brush, e.Bounds);
@@ -610,7 +612,7 @@ internal sealed class MainForm : Form
                 logBox.AppendText($"START ERROR: {item.Name}\r\n{ex.Message}\r\n");
                 status.Text = ex.Message;
                 if (item.Type == "M3U8" && ex is FileNotFoundException)
-                    MessageBox.Show(ex.Message, "M3U8 engine missing", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(ex.Message, Tr("M3U8 engine missing", "Hiányzó M3U8 letöltőmotor"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
         RefreshQueue();
@@ -720,7 +722,7 @@ internal sealed class MainForm : Form
                 if (exitCode == 0 && bytes > 0)
                 {
                     item.State = "Completed";
-                    item.ProgressText = "Completed";
+                    item.ProgressText = Tr("Completed", "Befejezve");
                     logBox.AppendText($"Completed: {item.Name}\r\n");
                     SaveHistory(item, "Sikeres");
                     if (!string.IsNullOrWhiteSpace(item.LogPath)) try { File.Delete(item.LogPath); } catch { }
@@ -729,7 +731,7 @@ internal sealed class MainForm : Form
                 {
                     item.State = "Failed";
                     failedCount++;
-                    item.ProgressText = $"Exit code {exitCode}";
+                    item.ProgressText = Tr($"Exit code {exitCode}", $"Kilépési kód: {exitCode}");
                     item.FailureDetails = ReadLogTail(item.LogPath);
                     DownloadEngine.CleanupInterruptedArtifacts(item, settings.SaveDir);
                     logBox.AppendText($"FAILED: {item.Name} (exit {exitCode})\r\n{item.FailureDetails}\r\n");
@@ -838,7 +840,7 @@ internal sealed class MainForm : Form
     private static string ReadLogTail(string? path)
     {
         try { return path is not null && File.Exists(path) ? string.Join(Environment.NewLine, File.ReadLines(path).TakeLast(35)) : "No detailed log available."; }
-        catch { return "Could not read the download log."; }
+        catch { return Tr("Could not read the download log.", "Nem sikerült beolvasni a letöltési naplót."); }
     }
 
     private void SaveHistory(DownloadItem item, string result)
@@ -878,10 +880,10 @@ internal sealed class MainForm : Form
         if (active.Count > 0 || queue.Count > 0)
         {
             var warning = active.Count > 0
-                ? "Downloads are currently active. Closing will interrupt the running downloads. Exit anyway?"
-                : "There are downloads waiting in the queue, but none are currently running. Closing will discard the queued tasks. Exit anyway?";
-            var answer = MessageBox.Show(warning,
-                "Exit StreamWelder", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                ? Tr("Downloads are currently active. Closing will interrupt the running downloads. Exit anyway?", "Jelenleg letöltések futnak. A bezárás megszakítja ezeket. Biztosan kilépsz?")
+                : Tr("There are downloads waiting in the queue, but none are currently running. Closing will discard the queued tasks. Exit anyway?", "Letöltések várakoznak a sorban, de egyik sem fut. A bezárás törli a várakozó feladatokat. Biztosan kilépsz?");
+            var answer = MessageBox.Show(this, warning,
+                Tr("Exit StreamWelder", "Kilépés a StreamWelderből"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (answer != DialogResult.Yes) { e.Cancel = true; return; }
             var interrupted = new { SavedAt = DateTime.Now, Tasks = active.Concat(queue).Select(x => new { x.Name, x.State }).ToArray() };
             try { File.WriteAllText(Path.Combine(appDir, "StreamWelder.interrupted.json"), JsonSerializer.Serialize(interrupted, new JsonSerializerOptions { WriteIndented = true })); } catch { }
