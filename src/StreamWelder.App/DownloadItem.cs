@@ -4,6 +4,7 @@ namespace StreamWelder;
 
 internal sealed class DownloadItem
 {
+    public static bool UseHungarian { get; set; }
     public required string Url { get; set; }
     public required string Name { get; set; }
     public required string Type { get; set; }
@@ -33,11 +34,11 @@ internal sealed class DownloadItem
 
     public override string ToString() => State switch
     {
-        "Queued" => $"QUEUED | {Type} | {Name}",
-        "Downloading" => $"DOWNLOADING | {ProgressText} | {Name}",
-        "Completed" => $"COMPLETED | {Name} | Finished",
-        "Failed" => $"FAILED | {Name} | {ProgressText}",
-        "Cancelled" => $"CANCELLED | {Name}",
+        "Queued" => $"{(UseHungarian ? "VÁRAKOZIK" : "QUEUED")} | {Type} | {Name}",
+        "Downloading" => $"{(UseHungarian ? "LETÖLTÉS" : "DOWNLOADING")} | {ProgressText} | {Name}",
+        "Completed" => $"{(UseHungarian ? "KÉSZ" : "COMPLETED")} | {Name} | {(UseHungarian ? "Befejezve" : "Finished")}",
+        "Failed" => $"{(UseHungarian ? "HIBA" : "FAILED")} | {Name} | {ProgressText}",
+        "Cancelled" => $"{(UseHungarian ? "MEGSZAKÍTVA" : "CANCELLED")} | {Name}",
         _ => $"{State} | {Type} | {Name}"
     };
 }
