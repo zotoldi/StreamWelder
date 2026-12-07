@@ -23,6 +23,17 @@
         "https://*/*"
       ],
       "js": [
+        "history-hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
         "floating-grabber.js"
       ],
       "run_at": "document_idle"
