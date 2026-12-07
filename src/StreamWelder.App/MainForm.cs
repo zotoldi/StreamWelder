@@ -848,7 +848,7 @@ internal sealed class MainForm : Form
         }
     }
 
-    private static string ReadLogTail(string? path)
+    private string ReadLogTail(string? path)
     {
         try { return path is not null && File.Exists(path) ? string.Join(Environment.NewLine, File.ReadLines(path).TakeLast(35)) : "No detailed log available."; }
         catch { return Tr("Could not read the download log.", "Nem sikerült beolvasni a letöltési naplót."); }
