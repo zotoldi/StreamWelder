@@ -21,6 +21,7 @@ internal sealed class MainForm : Form
     private readonly List<DownloadItem> queue = [];
     private readonly List<DownloadItem> active = [];
     private readonly List<DownloadItem> completed = [];
+    private DownloadItem[] renderedQueueItems = [];
     private readonly ConcurrentQueue<string> bridgeItems = new();
     private readonly ConcurrentQueue<string> uiLogItems = new();
     private readonly System.Windows.Forms.Timer downloadTimer = new() { Interval = 500 };
@@ -389,19 +390,43 @@ internal sealed class MainForm : Form
 
     private void RefreshQueue()
     {
-        // Preserve the selected task while rebuilding the visible list.
-        var selected = taskList.SelectedItem as DownloadItem;
-        taskList.BeginUpdate();
-        taskList.Items.Clear();
-        foreach (var item in queue) taskList.Items.Add(item);
-        foreach (var item in active) taskList.Items.Add(item);
-        foreach (var item in completed.AsEnumerable().Reverse().Take(10)) taskList.Items.Add(item);
-        if (selected is not null)
+        // Rebuild the ListBox only when its item membership or order changes.
+        // TickDownloads calls this every 500 ms; clearing/re-adding unchanged
+        // items on every tick caused visible flicker and selection churn.
+        var currentItems = queue
+            .Concat(active)
+            .Concat(completed.AsEnumerable().Reverse().Take(10))
+            .ToArray();
+
+        var listChanged = currentItems.Length != renderedQueueItems.Length ||
+            !currentItems.SequenceEqual(renderedQueueItems);
+
+        if (listChanged)
         {
-            var selectedIndex = taskList.Items.IndexOf(selected);
-            if (selectedIndex >= 0) taskList.SelectedIndex = selectedIndex;
+            var selected = taskList.SelectedItem as DownloadItem;
+            taskList.BeginUpdate();
+            try
+            {
+                taskList.Items.Clear();
+                taskList.Items.AddRange(currentItems);
+                renderedQueueItems = currentItems;
+                if (selected is not null)
+                {
+                    var selectedIndex = taskList.Items.IndexOf(selected);
+                    if (selectedIndex >= 0) taskList.SelectedIndex = selectedIndex;
+                }
+            }
+            finally
+            {
+                taskList.EndUpdate();
+            }
         }
-        taskList.EndUpdate();
+        else if (active.Count > 0)
+        {
+            // Progress/speed text is read from each DownloadItem during owner
+            // drawing, so repaint without clearing or reconstructing the list.
+            taskList.Invalidate();
+        }
 
         stats.Text = Tr($"Queue: {queue.Count}    Active: {active.Count}    Completed: {completed.Count(x => x.State == "Completed")}    Errors: {failedCount}", $"Várólista: {queue.Count}    Aktív: {active.Count}    Kész: {completed.Count(x => x.State == "Completed")}    Hibák: {failedCount}");
         if (active.Count > 0)
