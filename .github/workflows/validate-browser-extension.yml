@@ -37,6 +37,7 @@ jobs:
           if (-not $manifest.permissions.Contains("webRequest")) { throw "webRequest permission is missing." }
           if (-not (Test-Path "browser-extension/floating-grabber.js")) { throw "Floating grabber script is missing." }
           if (-not (Test-Path "browser-extension/history-hook.js")) { throw "History hook script is missing." }
+          if (-not (Test-Path "browser-extension/locale.js")) { throw "Locale script is missing." }
 
       - name: Check extension JavaScript syntax
         shell: pwsh
@@ -45,6 +46,7 @@ jobs:
           node --check browser-extension/popup.js
           node --check browser-extension/floating-grabber.js
           node --check browser-extension/history-hook.js
+          node --check browser-extension/locale.js
 
       - name: Build desktop application
         run: dotnet build "src/StreamWelder.App/StreamWelder.App.csproj" -c Release
