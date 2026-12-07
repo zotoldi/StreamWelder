@@ -198,6 +198,12 @@ function onPointerUp(event) {
   }
 }
 
+window.addEventListener("__streamwelder_spa_navigation", event => {
+  const url = typeof event.detail === "string" ? event.detail : location.href;
+  if (url !== location.href) return;
+  void chrome.runtime.sendMessage({ action: "spaNavigation", url }).catch(() => {});
+});
+
 chrome.runtime.onMessage.addListener(message => {
   if (message?.action === "mediaUpdated") { items = message.items || []; render(); }
 });
