@@ -181,6 +181,7 @@ internal sealed class MainForm : Form
         taskList.Font = new Font("Segoe UI", 9F);
         taskList.BorderStyle = BorderStyle.FixedSingle;
         taskList.DrawMode = DrawMode.OwnerDrawFixed;
+        taskList.SelectionMode = SelectionMode.MultiExtended;
         taskList.ItemHeight = 27;
         taskList.DrawItem += DrawTaskItem;
         Controls.Add(taskList);
@@ -352,39 +353,82 @@ internal sealed class MainForm : Form
 
     private void MoveSelected(int direction)
     {
-        var index = taskList.SelectedIndex;
-        if (index < 0 || index >= queue.Count) return;
-        var target = index + direction;
-        if (target < 0 || target >= queue.Count) return;
-        (queue[index], queue[target]) = (queue[target], queue[index]);
+        var selectedQueueItems = taskList.SelectedItems
+            .Cast<DownloadItem>()
+            .Where(queue.Contains)
+            .ToHashSet();
+        if (selectedQueueItems.Count == 0) return;
+
+        if (direction < 0)
+        {
+            for (var i = 1; i < queue.Count; i++)
+            {
+                if (selectedQueueItems.Contains(queue[i]) && !selectedQueueItems.Contains(queue[i - 1]))
+                    (queue[i - 1], queue[i]) = (queue[i], queue[i - 1]);
+            }
+        }
+        else
+        {
+            for (var i = queue.Count - 2; i >= 0; i--)
+            {
+                if (selectedQueueItems.Contains(queue[i]) && !selectedQueueItems.Contains(queue[i + 1]))
+                    (queue[i], queue[i + 1]) = (queue[i + 1], queue[i]);
+            }
+        }
+
         RefreshQueue();
-        taskList.SelectedIndex = target;
+        taskList.ClearSelected();
+        foreach (var item in selectedQueueItems)
+        {
+            var index = taskList.Items.IndexOf(item);
+            if (index >= 0) taskList.SetSelected(index, true);
+        }
     }
 
     private void RemoveSelected()
     {
-        var selected = taskList.SelectedItem as DownloadItem;
-        if (selected is null) return;
-        if (queue.Remove(selected))
+        var selectedItems = taskList.SelectedItems.Cast<DownloadItem>().ToArray();
+        if (selectedItems.Length == 0) return;
+
+        var selectedActive = selectedItems.Where(active.Contains).ToArray();
+        var cancelActive = selectedActive.Length > 0;
+        if (cancelActive)
         {
-            logBox.AppendText($"Removed from queue: {selected.Name}\r\n");
+            var names = string.Join("\r\n", selectedActive.Take(5).Select(x => x.Name));
+            var extra = selectedActive.Length > 5 ? Tr($"\r\n…and {selectedActive.Length - 5} more", $"\r\n…és még {selectedActive.Length - 5} feladat") : "";
+            var answer = MessageBox.Show(
+                this,
+                Tr($"Cancel {selectedActive.Length} running download(s)?\r\n{names}{extra}", $"{selectedActive.Length} folyamatban lévő letöltés megszakítása?\r\n{names}{extra}"),
+                Tr("Cancel downloads", "Letöltések megszakítása"),
+                MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            cancelActive = answer == DialogResult.Yes;
         }
-        else if (active.Contains(selected))
+
+        foreach (var selected in selectedItems)
         {
-            var answer = MessageBox.Show($"Cancel the running download?\r\n{selected.Name}", "Cancel download", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-            if (answer != DialogResult.Yes) return;
-            try { if (selected.Process is { HasExited: false } process) { process.Kill(true); process.WaitForExit(3000); } } catch { }
-            selected.Process?.Dispose();
-            var cleanupResult = DownloadEngine.CleanupInterruptedArtifacts(selected, settings.SaveDir);
-            logBox.AppendText(cleanupResult + "\r\n");
-            active.Remove(selected);
-            selected.State = "Cancelled";
-            selected.ProgressText = "Cancelled";
-            completed.Add(selected);
-            logBox.AppendText($"Cancelled: {selected.Name}\r\n");
-            StartAvailableDownloads();
+            if (queue.Remove(selected))
+            {
+                logBox.AppendText($"Removed from queue: {selected.Name}\r\n");
+            }
+            else if (cancelActive && active.Remove(selected))
+            {
+                try { if (selected.Process is { HasExited: false } process) { process.Kill(true); process.WaitForExit(3000); } } catch { }
+                selected.Process?.Dispose();
+                selected.Process = null;
+                var cleanupResult = DownloadEngine.CleanupInterruptedArtifacts(selected, settings.SaveDir);
+                logBox.AppendText(cleanupResult + "\r\n");
+                selected.State = "Cancelled";
+                selected.ProgressText = "Cancelled";
+                completed.Add(selected);
+                logBox.AppendText($"Cancelled: {selected.Name}\r\n");
+            }
+            else if (completed.Remove(selected))
+            {
+                logBox.AppendText($"Removed from list: {selected.Name}\r\n");
+            }
         }
-        else if (completed.Remove(selected)) logBox.AppendText($"Removed from list: {selected.Name}\r\n");
+
+        if (cancelActive) StartAvailableDownloads();
         RefreshQueue();
     }
 
@@ -403,17 +447,17 @@ internal sealed class MainForm : Form
 
         if (listChanged)
         {
-            var selected = taskList.SelectedItem as DownloadItem;
+            var selectedItems = taskList.SelectedItems.Cast<DownloadItem>().ToArray();
             taskList.BeginUpdate();
             try
             {
                 taskList.Items.Clear();
                 taskList.Items.AddRange(currentItems);
                 renderedQueueItems = currentItems;
-                if (selected is not null)
+                foreach (var selected in selectedItems)
                 {
                     var selectedIndex = taskList.Items.IndexOf(selected);
-                    if (selectedIndex >= 0) taskList.SelectedIndex = selectedIndex;
+                    if (selectedIndex >= 0) taskList.SetSelected(selectedIndex, true);
                 }
             }
             finally
