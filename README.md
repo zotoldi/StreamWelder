@@ -1,13 +1,18 @@
-# StreamWelder 1.2.0
+# StreamWelder 1.3.0
 
-StreamWelder is a native .NET 10 WinForms video download manager for Windows 10/11, with integrated Tampermonkey Link Grabber support.
+StreamWelder is a native .NET 10 WinForms video download manager for Windows 10/11, with integrated browser media detection and desktop handoff.
 
 ## Features
 
 - M3U8/HLS downloads powered by the N_m3u8DL-RE engine
 - Direct MP4 and WEBM downloads
-- Link Grabber support for M3U8, MP4, WEBM and Videa media URLs
-- Download queue management, reordering and parallel downloads
+- Native Chromium Manifest V3 extension for Chrome and Opera GX
+- Browser media detection for M3U8, MP4 and WEBM requests
+- Extension popup and floating Grabber
+- Optional extension-to-desktop handoff, disabled by default
+- Duplicate-link handling preferences
+- Tampermonkey Link Grabber remains available as an alternative
+- Download queue management, reordering, multi-selection and parallel downloads
 - Download percentage, downloaded/total size and speed indicators when the server provides the required information
 - Hungarian and English user interface
 - Persistent download settings and output folder
@@ -16,16 +21,17 @@ StreamWelder is a native .NET 10 WinForms video download manager for Windows 10/
 ## Requirements
 
 - Windows 10 or Windows 11, 64-bit
-- Tampermonkey in a supported browser for Link Grabber integration
+- Chrome or Opera GX for the native browser extension, or Tampermonkey in a supported browser for userscript integration
 
 The Windows x64 N_m3u8DL-RE engine is bundled with the StreamWelder package. No separate download is required.
 
 ## Installation
 
-1. Extract the StreamWelder 1.2.0 Windows x64 ZIP to a writable folder.
+1. Extract the StreamWelder 1.3.0 Windows x64 ZIP to a writable folder.
 2. Run `StreamWelder.exe`.
-3. Install the included `StreamWelder_Watcher.user.js` file in Tampermonkey to enable browser integration.
-4. Follow the included Tampermonkey installation guide:
+3. For native browser integration, load the included `browser-extension` folder as an unpacked extension in Chrome or Opera GX.
+4. Alternatively, install the included `StreamWelder_Watcher.user.js` file in Tampermonkey.
+5. Follow the included Tampermonkey installation guide:
    - Hungarian: `TAMPERMONKEY_INSTALL_HU.html`
    - English: `TAMPERMONKEY_INSTALL_EN.html`
 
@@ -55,7 +61,7 @@ StreamWelder does not include user analytics or telemetry. Media URLs are proces
 
 ## Code signing
 
-The project is preparing an application to the SignPath Foundation code signing program. Code signing is not yet active for the published 1.2.0 release and is subject to acceptance by the program.
+The project is preparing an application to the SignPath Foundation code signing program. Code signing is not yet active for the published 1.3.0 release and is subject to acceptance by the SignPath Foundation program.
 
 The project's signing process and responsible roles are documented in the [Code Signing Policy](docs/CODE_SIGNING_POLICY.md).
 
