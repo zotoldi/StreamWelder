@@ -50,6 +50,9 @@ internal static class Program
                     replaced.Add(relative);
                     File.Copy(source, destination, true);
                 }
+
+                var executable = Path.Combine(installDirectory, "StreamWelder.exe");
+                Process.Start(new ProcessStartInfo(executable) { WorkingDirectory = installDirectory, UseShellExecute = true });
             }
             catch
             {
@@ -67,8 +70,6 @@ internal static class Program
                 throw;
             }
 
-            var executable = Path.Combine(installDirectory, "StreamWelder.exe");
-            Process.Start(new ProcessStartInfo(executable) { WorkingDirectory = installDirectory, UseShellExecute = true });
             try { Directory.Delete(stagingDirectory, true); } catch { }
             Console.WriteLine("Update installed successfully.");
             return 0;
