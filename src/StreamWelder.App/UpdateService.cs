@@ -4,20 +4,21 @@ using System.Security.Cryptography;
 
 namespace StreamWelder;
 
-internal sealed record ReleaseInfo(Version Version, string ReleaseUrl, DateTimeOffset? PublishedAt, string Notes, string AssetUrl, string AssetName, string Sha256);
+internal sealed record ReleaseInfo(Version Version, string ReleaseUrl, DateTimeOffset? PublishedAt, string Notes, string AssetUrl, string AssetName, string Sha256, long AssetSize);
 
 internal static class UpdateService
 {
     private const string LatestReleaseApi = "https://api.github.com/repos/zotoldi/StreamWelder/releases/latest";
     private const long MaximumPackageBytes = 500L * 1024 * 1024;
-    private static readonly HttpClient Client = CreateClient();
+    private static readonly HttpClient Client = CreateClient(TimeSpan.FromSeconds(8));
+    private static readonly HttpClient DownloadClient = CreateClient(TimeSpan.FromMinutes(15));
 
     public static Version CurrentVersion =>
         typeof(UpdateService).Assembly.GetName().Version ?? new Version(1, 3, 0);
 
-    private static HttpClient CreateClient()
+    private static HttpClient CreateClient(TimeSpan timeout)
     {
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+        var client = new HttpClient { Timeout = timeout };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("StreamWelder-UpdateChecker/1.0");
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         return client;
@@ -74,7 +75,7 @@ internal static class UpdateService
             throw new InvalidDataException("The release package does not provide a valid SHA-256 digest.");
 
         var notes = root.TryGetProperty("body", out var body) ? body.GetString() ?? string.Empty : string.Empty;
-        return new ReleaseInfo(latestVersion, uri.ToString(), publishedAt, notes, assetUri.ToString(), expectedAssetName, digest[7..].ToLowerInvariant());
+        return new ReleaseInfo(latestVersion, uri.ToString(), publishedAt, notes, assetUri.ToString(), expectedAssetName, digest[7..].ToLowerInvariant(), size);
     }
 
     public static async Task<string> DownloadAndVerifyAsync(ReleaseInfo release, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
@@ -85,7 +86,7 @@ internal static class UpdateService
         var temporary = destination + ".download";
         try
         {
-            using var response = await Client.GetAsync(release.AssetUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            using var response = await DownloadClient.GetAsync(release.AssetUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             response.EnsureSuccessStatusCode();
             var contentLength = response.Content.Headers.ContentLength;
             if (contentLength is <= 0 or > MaximumPackageBytes)
