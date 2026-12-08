@@ -22,8 +22,16 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Build Windows x64 application
-        run: dotnet build "src/StreamWelder.App/StreamWelder.App.csproj" -c Release -r win-x64 --self-contained true
+      - name: Publish Windows x64 application
+        run: dotnet publish "src/StreamWelder.App/StreamWelder.App.csproj" -c Release -r win-x64 --self-contained true -o "dist/app"
 
-      - name: Build Windows x64 updater helper
+      - name: Publish Windows x64 updater helper
         run: dotnet publish "src/StreamWelder.Updater/StreamWelder.Updater.csproj" -c Release -r win-x64 --self-contained true -o "dist/updater"
+
+      - name: Verify updater package contents
+        shell: pwsh
+        run: |
+          Copy-Item "dist/updater/StreamWelder.Updater.exe" "dist/app/StreamWelder.Updater.exe"
+          foreach ($required in @("StreamWelder.exe", "StreamWelder.Updater.exe")) {
+            if (-not (Test-Path "dist/app/$required")) { throw "Published update package is missing $required" }
+          }
