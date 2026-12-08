@@ -111,8 +111,8 @@ jobs:
       - name: Upload release package
         uses: actions/upload-artifact@v6
         with:
-          name: StreamWelder-${{ github.ref_name }}-Windows-x64
-          path: dist/StreamWelder-${{ github.ref_name }}-Windows-x64.zip
+          name: StreamWelder-Windows-x64
+          path: dist/StreamWelder-${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '1.4.0' }}-Windows-x64.zip
           if-no-files-found: error
           retention-days: 30
 
