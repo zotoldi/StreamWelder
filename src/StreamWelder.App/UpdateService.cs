@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace StreamWelder;
 
-internal sealed record ReleaseInfo(Version Version, string ReleaseUrl, string Notes);
+internal sealed record ReleaseInfo(Version Version, string ReleaseUrl, DateTimeOffset? PublishedAt, string Notes);
 
 internal static class UpdateService
 {
@@ -36,7 +36,9 @@ internal static class UpdateService
         var tag = root.GetProperty("tag_name").GetString()?.Trim();
         if (string.IsNullOrWhiteSpace(tag)) return null;
         tag = tag.TrimStart('v', 'V');
-        if (!Version.TryParse(tag, out var latestVersion)) return null;
+        if (!Version.TryParse(tag, out var parsedVersion)) return null;
+        var latestVersion = new Version(parsedVersion.Major, parsedVersion.Minor,
+            Math.Max(0, parsedVersion.Build), Math.Max(0, parsedVersion.Revision));
         if (latestVersion <= CurrentVersion) return null;
 
         var releaseUrl = root.GetProperty("html_url").GetString();
@@ -45,7 +47,12 @@ internal static class UpdateService
             uri.Host != "github.com")
             throw new InvalidDataException("GitHub returned an invalid release URL.");
 
+        DateTimeOffset? publishedAt = null;
+        if (root.TryGetProperty("published_at", out var published) &&
+            DateTimeOffset.TryParse(published.GetString(), out var parsedDate))
+            publishedAt = parsedDate;
+
         var notes = root.TryGetProperty("body", out var body) ? body.GetString() ?? string.Empty : string.Empty;
-        return new ReleaseInfo(latestVersion, uri.ToString(), notes);
+        return new ReleaseInfo(latestVersion, uri.ToString(), publishedAt, notes);
     }
 }
