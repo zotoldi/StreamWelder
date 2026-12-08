@@ -89,8 +89,8 @@ internal static class UpdateService
             using var response = await DownloadClient.GetAsync(release.AssetUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             response.EnsureSuccessStatusCode();
             var contentLength = response.Content.Headers.ContentLength;
-            if (contentLength is <= 0 or > MaximumPackageBytes)
-                throw new InvalidDataException("The downloaded package has an invalid or excessive size.");
+            if (!contentLength.HasValue || contentLength.Value != release.AssetSize || contentLength.Value <= 0 || contentLength.Value > MaximumPackageBytes)
+                throw new InvalidDataException("The downloaded package size does not match the release metadata.");
 
             await using (var input = await response.Content.ReadAsStreamAsync(cancellationToken))
             await using (var output = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
