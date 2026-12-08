@@ -593,9 +593,9 @@ internal sealed class MainForm : Form
             Process.Start(new ProcessStartInfo
             {
                 FileName = updaterPath,
-                Arguments = $"\\\"{Environment.ProcessId}\\\" \\\"{appDir}\\\" \\\"{stagingDirectory}\\\"",
                 WorkingDirectory = appDir,
-                UseShellExecute = true
+                UseShellExecute = true,
+                ArgumentList = { Environment.ProcessId.ToString(), appDir, stagingDirectory }
             });
             status.Text = Tr("The updater is waiting for StreamWelder to close.", "A frissítő a StreamWelder bezárására vár.");
             Close();
