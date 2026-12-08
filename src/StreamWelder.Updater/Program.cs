@@ -36,8 +36,6 @@ internal static class Program
                 foreach (var source in Directory.EnumerateFiles(stagingDirectory, "*", SearchOption.AllDirectories))
                 {
                     var relative = Path.GetRelativePath(stagingDirectory, source);
-                    if (string.Equals(relative, "StreamWelder.Updater.exe", StringComparison.OrdinalIgnoreCase))
-                        continue; // The running helper cannot replace its own executable.
                     var destination = Path.GetFullPath(Path.Combine(installDirectory, relative));
                     if (!destination.StartsWith(installDirectory.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                         throw new SecurityException("A staged path escaped the installation directory.");
