@@ -574,7 +574,7 @@ internal sealed class MainForm : Form
             }
 
             status.Text = Tr("Downloading and verifying update package…", "Frissítőcsomag letöltése és ellenőrzése…");
-            logBox.AppendText(Tr($"Downloading update {release.Version}…\\r\\n", $"Frissítés letöltése: {release.Version}…\\r\\n"));
+            logBox.AppendText(Tr($"Downloading update {release.Version}…\r\n", $"Frissítés letöltése: {release.Version}…\r\n"));
             var progress = new Progress<long>(downloaded =>
             {
                 if (IsDisposed) return;
@@ -589,7 +589,7 @@ internal sealed class MainForm : Form
             if (!File.Exists(updaterPath))
                 throw new FileNotFoundException(Tr("The updater helper is missing from the verified update package.", "A frissítő segédprogram hiányzik az ellenőrzött frissítőcsomagból."), updaterPath);
 
-            logBox.AppendText(Tr($"Verified and staged update {release.Version}. Starting updater helper…\\r\\n", $"A(z) {release.Version} frissítés ellenőrizve és előkészítve. Frissítő segédprogram indítása…\\r\\n"));
+            logBox.AppendText(Tr($"Verified and staged update {release.Version}. Starting updater helper…\r\n", $"A(z) {release.Version} frissítés ellenőrizve és előkészítve. Frissítő segédprogram indítása…\r\n"));
             Process.Start(new ProcessStartInfo
             {
                 FileName = updaterPath,
@@ -605,8 +605,8 @@ internal sealed class MainForm : Form
             updateInstallPending = false;
             if (IsDisposed) return;
             status.Text = Tr("Update installation could not be started.", "A frissítés telepítését nem sikerült elindítani.");
-            logBox.AppendText(Tr($"UPDATE ERROR: {ex.Message}\\r\\n", $"FRISSÍTÉSI HIBA: {ex.Message}\\r\\n"));
-            MessageBox.Show(this, Tr($"The update was not installed.\\r\\n{ex.Message}", $"A frissítés nem lett telepítve.\\r\\n{ex.Message}"), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            logBox.AppendText(Tr($"UPDATE ERROR: {ex.Message}\r\n", $"FRISSÍTÉSI HIBA: {ex.Message}\r\n"));
+            MessageBox.Show(this, Tr($"The update was not installed.\r\n{ex.Message}", $"A frissítés nem lett telepítve.\r\n{ex.Message}"), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
