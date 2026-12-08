@@ -585,9 +585,9 @@ internal sealed class MainForm : Form
 
             var packagePath = await UpdateService.DownloadAndVerifyAsync(release, progress);
             var stagingDirectory = UpdateService.ExtractAndValidate(packagePath, release.Version);
-            var updaterPath = Path.Combine(appDir, "StreamWelder.Updater.exe");
+            var updaterPath = Path.Combine(stagingDirectory, "StreamWelder.Updater.exe");
             if (!File.Exists(updaterPath))
-                throw new FileNotFoundException(Tr("The updater helper is missing from this installation.", "A frissítő segédprogram hiányzik a telepítésből."), updaterPath);
+                throw new FileNotFoundException(Tr("The updater helper is missing from the verified update package.", "A frissítő segédprogram hiányzik az ellenőrzött frissítőcsomagból."), updaterPath);
 
             logBox.AppendText(Tr($"Verified and staged update {release.Version}. Starting updater helper…\\r\\n", $"A(z) {release.Version} frissítés ellenőrizve és előkészítve. Frissítő segédprogram indítása…\\r\\n"));
             Process.Start(new ProcessStartInfo
