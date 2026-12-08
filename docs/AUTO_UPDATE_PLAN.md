@@ -44,6 +44,17 @@ The update flow must never silently interrupt downloads. Existing download behav
 - Do not require administrator privileges for a per-user installation. If the application is installed in a protected directory, explain that manual installation may be required.
 - Do not automatically migrate or delete settings/history as part of the update.
 
+## Implementation progress
+
+- [x] Milestone 1: non-blocking startup check against the latest stable GitHub Release.
+- [x] Manual **Check updates** action.
+- [x] Hungarian and English update prompts with version, publication date, and release notes.
+- [x] No-update and network-error behavior; the startup check fails silently and never blocks downloads.
+- [ ] Milestone 2: download the Windows x64 package and verify its SHA-256 digest.
+- [ ] Milestone 3: wait for queue idle and install through a separate updater helper.
+
+The first milestone only opens the official release page after user confirmation. It does not download or install anything.
+
 ## Implementation sequence
 
 1. Add a small update service for release metadata lookup, semantic version comparison, asset selection, download, and SHA-256 verification.
