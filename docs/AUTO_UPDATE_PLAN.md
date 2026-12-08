@@ -50,10 +50,11 @@ The update flow must never silently interrupt downloads. Existing download behav
 - [x] Manual **Check updates** action.
 - [x] Hungarian and English update prompts with version, publication date, and release notes.
 - [x] No-update and network-error behavior; the startup check fails silently and never blocks downloads.
-- [ ] Milestone 2: download the Windows x64 package and verify its SHA-256 digest.
+- [x] Milestone 2: download the Windows x64 package and verify its SHA-256 digest.
+- [ ] Milestone 3: wait for queue idle and install through a separate updater helper.
 - [ ] Milestone 3: wait for queue idle and install through a separate updater helper.
 
-The first milestone only opens the official release page after user confirmation. It does not download or install anything.
+The first two milestones now detect a stable update, ask for confirmation, download the exact versioned Windows x64 ZIP, and verify its size and SHA-256 digest against GitHub release metadata. The verified archive is kept in the user's temporary directory. No files are installed or replaced yet.
 
 ## Implementation sequence
 
