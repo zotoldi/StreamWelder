@@ -144,6 +144,9 @@ internal static class UpdateService
             foreach (var entry in archive.Entries)
             {
                 var normalized = entry.FullName.Replace('\\', '/');
+                var unixFileType = (entry.ExternalAttributes >> 16) & 0xF000;
+                if (unixFileType == 0xA000)
+                    throw new InvalidDataException("The update archive contains a symbolic link.");
                 if (string.IsNullOrWhiteSpace(normalized) || normalized.StartsWith('/') ||
                     normalized.Split('/').Any(part => part is "." or "..") ||
                     normalized.Contains(':') || normalized.Contains('\0'))
@@ -168,6 +171,8 @@ internal static class UpdateService
                 throw new InvalidDataException("The update archive does not contain StreamWelder.exe.");
             if (!File.Exists(Path.Combine(staging, "N_m3u8DL-RE.exe")))
                 throw new InvalidDataException("The update archive does not contain the M3U8 download engine.");
+            if (!File.Exists(Path.Combine(staging, "StreamWelder.Updater.exe")))
+                throw new InvalidDataException("The update archive does not contain the updater helper.");
             return staging;
         }
         catch
