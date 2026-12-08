@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Security.Cryptography;
@@ -10,6 +11,7 @@ internal static class UpdateService
 {
     private const string LatestReleaseApi = "https://api.github.com/repos/zotoldi/StreamWelder/releases/latest";
     private const long MaximumPackageBytes = 500L * 1024 * 1024;
+    private const long MaximumExpandedBytes = 1024L * 1024 * 1024;
     private static readonly HttpClient Client = CreateClient(TimeSpan.FromSeconds(8));
     private static readonly HttpClient DownloadClient = CreateClient(TimeSpan.FromMinutes(15));
 
@@ -28,7 +30,6 @@ internal static class UpdateService
     {
         using var response = await Client.GetAsync(LatestReleaseApi, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         response.EnsureSuccessStatusCode();
-
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
         var root = document.RootElement;
@@ -47,7 +48,7 @@ internal static class UpdateService
         var releaseUrl = root.GetProperty("html_url").GetString();
         if (string.IsNullOrWhiteSpace(releaseUrl) ||
             !Uri.TryCreate(releaseUrl, UriKind.Absolute, out var uri) ||
-            uri.Host != "github.com")
+            uri.Scheme != Uri.UriSchemeHttps || uri.Host != "github.com")
             throw new InvalidDataException("GitHub returned an invalid release URL.");
 
         DateTimeOffset? publishedAt = null;
@@ -102,12 +103,12 @@ internal static class UpdateService
                     var read = await input.ReadAsync(buffer, cancellationToken);
                     if (read == 0) break;
                     total += read;
-                    if (total > MaximumPackageBytes || (contentLength.HasValue && total > contentLength.Value))
+                    if (total > MaximumPackageBytes || total > contentLength.Value)
                         throw new InvalidDataException("The downloaded package exceeded its declared size.");
                     await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
                     progress?.Report(total);
                 }
-                if (contentLength.HasValue && total != contentLength.Value)
+                if (total != contentLength.Value)
                     throw new InvalidDataException("The downloaded package is incomplete.");
             }
 
@@ -123,6 +124,55 @@ internal static class UpdateService
         catch
         {
             try { if (File.Exists(temporary)) File.Delete(temporary); } catch { }
+            throw;
+        }
+    }
+
+    public static string ExtractAndValidate(string packagePath, Version version)
+    {
+        var staging = Path.Combine(Path.GetTempPath(), "StreamWelder", "Staging", version.ToString());
+        if (Directory.Exists(staging)) Directory.Delete(staging, true);
+        Directory.CreateDirectory(staging);
+
+        try
+        {
+            using var archive = ZipFile.OpenRead(packagePath);
+            if (archive.Entries.Count == 0 || archive.Entries.Count > 5000)
+                throw new InvalidDataException("The update archive has an invalid number of entries.");
+
+            long expandedBytes = 0;
+            foreach (var entry in archive.Entries)
+            {
+                var normalized = entry.FullName.Replace('\\', '/');
+                if (string.IsNullOrWhiteSpace(normalized) || normalized.StartsWith('/') ||
+                    normalized.Split('/').Any(part => part is "." or "..") ||
+                    normalized.Contains(':') || normalized.Contains('\0'))
+                    throw new InvalidDataException("The update archive contains an unsafe path.");
+
+                expandedBytes = checked(expandedBytes + entry.Length);
+                if (expandedBytes > MaximumExpandedBytes)
+                    throw new InvalidDataException("The expanded update package exceeds the safety limit.");
+
+                var destination = Path.GetFullPath(Path.Combine(staging, normalized.Replace('/', Path.DirectorySeparatorChar)));
+                if (!destination.StartsWith(staging.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("The update archive contains a path outside the staging directory.");
+
+                if (normalized.EndsWith('/')) { Directory.CreateDirectory(destination); continue; }
+                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                using var input = entry.Open();
+                using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                input.CopyTo(output);
+            }
+
+            if (!File.Exists(Path.Combine(staging, "StreamWelder.exe")))
+                throw new InvalidDataException("The update archive does not contain StreamWelder.exe.");
+            if (!File.Exists(Path.Combine(staging, "N_m3u8DL-RE.exe")))
+                throw new InvalidDataException("The update archive does not contain the M3U8 download engine.");
+            return staging;
+        }
+        catch
+        {
+            try { if (Directory.Exists(staging)) Directory.Delete(staging, true); } catch { }
             throw;
         }
     }
