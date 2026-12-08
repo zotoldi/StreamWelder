@@ -525,9 +525,10 @@ internal sealed class MainForm : Form
                 ? Tr("No release notes were provided.", "Ehhez a kiadáshoz nem tartozik leírás.")
                 : release.Notes.Trim();
             if (notes.Length > 1800) notes = notes[..1800] + "…";
+            var publishedText = release.PublishedAt?.ToLocalTime().ToString("yyyy-MM-dd") ?? Tr("Unknown", "Ismeretlen");
             var message = Tr(
-                $"A new stable version is available: {release.Version}\r\nCurrent version: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nOpen the GitHub release page?",
-                $"Új stabil verzió érhető el: {release.Version}\r\nJelenlegi verzió: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nMegnyitod a GitHub kiadási oldalát?");
+                $"A new stable version is available: {release.Version}\r\nPublished: {publishedText}\r\nCurrent version: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nOpen the GitHub release page?",
+                $"Új stabil verzió érhető el: {release.Version}\r\nKiadás dátuma: {publishedText}\r\nJelenlegi verzió: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nMegnyitod a GitHub kiadási oldalát?");
             if (MessageBox.Show(this, message, Tr("StreamWelder update available", "StreamWelder-frissítés érhető el"), MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                 OpenUrl(release.ReleaseUrl);
         }
