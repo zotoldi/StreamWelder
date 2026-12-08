@@ -43,6 +43,7 @@ internal sealed class MainForm : Form
     private Button startButton = null!;
     private readonly ComboBox language = new();
     private readonly ComboBox duplicateBehavior = new();
+    private int updateCheckRunning;
 
     public MainForm()
     {
@@ -95,6 +96,7 @@ internal sealed class MainForm : Form
         downloadTimer.Tick += (_, _) => TickDownloads();
         downloadTimer.Start();
         StartBrowserBridge();
+        Shown += async (_, _) => await CheckForUpdatesAsync(userInitiated: false);
         status.Text = Tr($"Downloader: {(File.Exists(Path.Combine(appDir, "N_m3u8DL-RE.exe")) ? "M3U8 engine ready" : "M3U8 engine missing (MP4/WebM are ready)")}. Browser bridge: {(bridgeListener is null ? "offline" : "active")}.", $"Letöltő: {(File.Exists(Path.Combine(appDir, "N_m3u8DL-RE.exe")) ? "M3U8 motor kész" : "M3U8 motor hiányzik (MP4/WebM elérhető)")}. Böngészőkapcsolat: {(bridgeListener is null ? "nem aktív" : "aktív")}.");
     }
 
@@ -240,8 +242,8 @@ internal sealed class MainForm : Form
             topmost.Text = TopMost ? Tr("Always on top: ON", "Mindig felül: BE") : Tr("Always on top: OFF", "Mindig felül: KI");
             SaveSettings();
         };
-        var history = AddButton(Tr("History", "Előzmények"), 730, 470, 100, 42);
-        history.Click += (_, _) => MessageBox.Show(Tr("History migration is planned for the next stage.", "Az előzmények funkció átültetése egy későbbi frissítésben érkezik."), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        var updates = AddButton(Tr("Check updates", "Frissítések"), 730, 470, 155, 42);
+        updates.Click += async (_, _) => await CheckForUpdatesAsync(userInitiated: true);
 
         AddLabel(Tr("Output folder:", "Mentési mappa:"), 24, 518, 95, 24);
         pathValue.Text = settings.SaveDir;
@@ -503,6 +505,41 @@ internal sealed class MainForm : Form
             e.Graphics.DrawRectangle(pen, e.Bounds.X, e.Bounds.Y, e.Bounds.Width - 1, e.Bounds.Height - 1);
         }
         e.DrawFocusRectangle();
+    }
+
+    private async Task CheckForUpdatesAsync(bool userInitiated)
+    {
+        if (Interlocked.Exchange(ref updateCheckRunning, 1) != 0) return;
+        try
+        {
+            var release = await UpdateService.CheckForUpdateAsync();
+            if (IsDisposed || !IsHandleCreated) return;
+            if (release is null)
+            {
+                if (userInitiated)
+                    MessageBox.Show(this, Tr("You are using the latest stable version.", "A legfrissebb stabil verziót használod."), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            var notes = string.IsNullOrWhiteSpace(release.Notes)
+                ? Tr("No release notes were provided.", "Ehhez a kiadáshoz nem tartozik leírás.")
+                : release.Notes.Trim();
+            if (notes.Length > 1800) notes = notes[..1800] + "…";
+            var message = Tr(
+                $"A new stable version is available: {release.Version}\\r\\nCurrent version: {UpdateService.CurrentVersion}\\r\\n\\r\\n{notes}\\r\\n\\r\\nOpen the GitHub release page?",
+                $"Új stabil verzió érhető el: {release.Version}\\r\\nJelenlegi verzió: {UpdateService.CurrentVersion}\\r\\n\\r\\n{notes}\\r\\n\\r\\nMegnyitod a GitHub kiadási oldalát?");
+            if (MessageBox.Show(this, message, Tr("StreamWelder update available", "StreamWelder-frissítés érhető el"), MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                OpenUrl(release.ReleaseUrl);
+        }
+        catch (Exception ex)
+        {
+            if (userInitiated && !IsDisposed)
+                MessageBox.Show(this, Tr($"Could not check for updates:\\r\\n{ex.Message}", $"A frissítések keresése nem sikerült:\\r\\n{ex.Message}"), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref updateCheckRunning, 0);
+        }
     }
 
     private string Tr(string english, string hungarian) => settings.Language == "hu" ? hungarian : english;
