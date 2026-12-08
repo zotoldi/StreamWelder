@@ -51,7 +51,7 @@ internal sealed class MainForm : Form
         settingsPath = Path.Combine(appDir, "StreamWelder.settings.json");
         settings = AppSettings.Load(settingsPath);
         DownloadItem.UseHungarian = settings.Language == "hu";
-        Text = Tr("StreamWelder 1.3.0 – Video Downloader", "StreamWelder 1.3.0 – Videóletöltő");
+        Text = Tr("StreamWelder 1.4.0 – Video Downloader", "StreamWelder 1.4.0 – Videóletöltő");
         ClientSize = new Size(914, 792);
         MinimumSize = new Size(930, 830);
         StartPosition = FormStartPosition.CenterScreen;
@@ -104,7 +104,7 @@ internal sealed class MainForm : Form
     private void AddHeader()
     {
         AddLabel("StreamWelder", 105, 13, 250, 30, 15F, true);
-        AddLabel("1.3.0  |  Windows edition", 105, 38, 300, 22, 8.5F, false, MutedColor);
+        AddLabel("1.4.0  |  Windows edition", 105, 38, 300, 22, 8.5F, false, MutedColor);
 
         var langLabel = AddLabel(Tr("Language", "Nyelv"), 610, 16, 75, 24, 8.5F, false, MutedColor);
         language.Location = new Point(685, 12);
