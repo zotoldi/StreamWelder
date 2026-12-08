@@ -526,11 +526,12 @@ internal sealed class MainForm : Form
                 : release.Notes.Trim();
             if (notes.Length > 1800) notes = notes[..1800] + "…";
             var publishedText = release.PublishedAt?.ToLocalTime().ToString("yyyy-MM-dd") ?? Tr("Unknown", "Ismeretlen");
+            var sizeMb = release.AssetSize / 1024d / 1024d;
             var message = Tr(
-                $"A new stable version is available: {release.Version}\r\nPublished: {publishedText}\r\nCurrent version: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nOpen the GitHub release page?",
-                $"Új stabil verzió érhető el: {release.Version}\r\nKiadás dátuma: {publishedText}\r\nJelenlegi verzió: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nMegnyitod a GitHub kiadási oldalát?");
+                $"A new stable version is available: {release.Version}\r\nPublished: {publishedText}\r\nPackage size: {sizeMb:0.0} MB\r\nCurrent version: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nDownload and verify the update package now?",
+                $"Új stabil verzió érhető el: {release.Version}\r\nKiadás dátuma: {publishedText}\r\nCsomag mérete: {sizeMb:0.0} MB\r\nJelenlegi verzió: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nLetöltöd és ellenőrzöd a frissítőcsomagot?");
             if (MessageBox.Show(this, message, Tr("StreamWelder update available", "StreamWelder-frissítés érhető el"), MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
-                OpenUrl(release.ReleaseUrl);
+                await DownloadUpdateAsync(release);
         }
         catch (Exception ex)
         {
@@ -540,6 +541,38 @@ internal sealed class MainForm : Form
         finally
         {
             Interlocked.Exchange(ref updateCheckRunning, 0);
+        }
+    }
+
+    private async Task DownloadUpdateAsync(ReleaseInfo release)
+    {
+        try
+        {
+            status.Text = Tr("Downloading and verifying update package…", "Frissítőcsomag letöltése és ellenőrzése…");
+            logBox.AppendText(Tr($"Downloading update {release.Version}…\r\n", $"Frissítés letöltése: {release.Version}…\r\n"));
+            var progress = new Progress<long>(downloaded =>
+            {
+                if (IsDisposed) return;
+                status.Text = Tr(
+                    $"Update download: {downloaded / 1024d / 1024d:0.0} / {release.AssetSize / 1024d / 1024d:0.0} MB",
+                    $"Frissítés letöltése: {downloaded / 1024d / 1024d:0.0} / {release.AssetSize / 1024d / 1024d:0.0} MB");
+            });
+
+            var packagePath = await UpdateService.DownloadAndVerifyAsync(release, progress);
+            if (IsDisposed) return;
+            status.Text = Tr("Update package downloaded and SHA-256 verified.", "A frissítőcsomag letöltve, SHA-256 ellenőrzése sikeres.");
+            logBox.AppendText(Tr($"Verified update package: {packagePath}\r\n", $"Ellenőrzött frissítőcsomag: {packagePath}\r\n"));
+            if (MessageBox.Show(this,
+                    Tr($"The update package was downloaded and its SHA-256 digest matches GitHub.\r\n\r\nSaved to:\r\n{packagePath}\r\n\r\nOpen the containing folder?", $"A frissítőcsomag letöltése sikerült, a SHA-256 ellenőrzés egyezik a GitHub által közölttel.\r\n\r\nMentés helye:\r\n{packagePath}\r\n\r\nMegnyitod a mappát?"),
+                    "StreamWelder", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{packagePath}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            if (IsDisposed) return;
+            status.Text = Tr("Update download or verification failed.", "A frissítés letöltése vagy ellenőrzése nem sikerült.");
+            logBox.AppendText(Tr($"UPDATE ERROR: {ex.Message}\r\n", $"FRISSÍTÉSI HIBA: {ex.Message}\r\n"));
+            MessageBox.Show(this, Tr($"The update was not installed.\r\n{ex.Message}", $"A frissítés nem lett telepítve.\r\n{ex.Message}"), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
