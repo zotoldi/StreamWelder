@@ -44,6 +44,7 @@ internal sealed class MainForm : Form
     private readonly ComboBox language = new();
     private readonly ComboBox duplicateBehavior = new();
     private int updateCheckRunning;
+    private bool updateInstallPending;
 
     public MainForm()
     {
@@ -286,6 +287,11 @@ internal sealed class MainForm : Form
 
     private void AddUrl(string input, string title = "", string referer = "", string origin = "", string userAgent = "", bool isManual = false)
     {
+        if (updateInstallPending)
+        {
+            uiLogItems.Enqueue(Tr("A software update is waiting for the download queue to finish. New links are temporarily ignored.", "A frissítés a letöltési sor befejezésére vár. Az új linkeket átmenetileg figyelmen kívül hagyjuk."));
+            return;
+        }
         var value = input.Trim();
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") ||
             !(Regex.IsMatch(uri.AbsolutePath, @"\.(m3u8|mp4|webm)$", RegexOptions.IgnoreCase) ||
@@ -546,10 +552,29 @@ internal sealed class MainForm : Form
 
     private async Task DownloadUpdateAsync(ReleaseInfo release)
     {
+        if (queue.Count > 0 || active.Count > 0)
+        {
+            var answer = MessageBox.Show(this,
+                Tr("Downloads are still queued or running. StreamWelder will wait until every task has finished before installing the update. Start any queued tasks now?",
+                   "Még vannak várakozó vagy futó letöltések. A StreamWelder megvárja az összes feladat befejezését a frissítés előtt. Elindítsa a várakozó feladatokat is?"),
+                Tr("Wait for downloads", "Várakozás a letöltésekre"),
+                MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            if (answer != DialogResult.Yes) return;
+        }
+
+        updateInstallPending = true;
         try
         {
+            if (queue.Count > 0 && !runStarted) StartQueue();
+            status.Text = Tr("Waiting for all downloads to finish…", "Várakozás az összes letöltés befejezésére…");
+            while (queue.Count > 0 || active.Count > 0)
+            {
+                if (IsDisposed || !IsHandleCreated) return;
+                await Task.Delay(500);
+            }
+
             status.Text = Tr("Downloading and verifying update package…", "Frissítőcsomag letöltése és ellenőrzése…");
-            logBox.AppendText(Tr($"Downloading update {release.Version}…\r\n", $"Frissítés letöltése: {release.Version}…\r\n"));
+            logBox.AppendText(Tr($"Downloading update {release.Version}…\\r\\n", $"Frissítés letöltése: {release.Version}…\\r\\n"));
             var progress = new Progress<long>(downloaded =>
             {
                 if (IsDisposed) return;
@@ -559,20 +584,29 @@ internal sealed class MainForm : Form
             });
 
             var packagePath = await UpdateService.DownloadAndVerifyAsync(release, progress);
-            if (IsDisposed) return;
-            status.Text = Tr("Update package downloaded and SHA-256 verified.", "A frissítőcsomag letöltve, SHA-256 ellenőrzése sikeres.");
-            logBox.AppendText(Tr($"Verified update package: {packagePath}\r\n", $"Ellenőrzött frissítőcsomag: {packagePath}\r\n"));
-            if (MessageBox.Show(this,
-                    Tr($"The update package was downloaded and its SHA-256 digest matches GitHub.\r\n\r\nSaved to:\r\n{packagePath}\r\n\r\nOpen the containing folder?", $"A frissítőcsomag letöltése sikerült, a SHA-256 ellenőrzés egyezik a GitHub által közölttel.\r\n\r\nMentés helye:\r\n{packagePath}\r\n\r\nMegnyitod a mappát?"),
-                    "StreamWelder", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
-                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{packagePath}\"") { UseShellExecute = true });
+            var stagingDirectory = UpdateService.ExtractAndValidate(packagePath, release.Version);
+            var updaterPath = Path.Combine(appDir, "StreamWelder.Updater.exe");
+            if (!File.Exists(updaterPath))
+                throw new FileNotFoundException(Tr("The updater helper is missing from this installation.", "A frissítő segédprogram hiányzik a telepítésből."), updaterPath);
+
+            logBox.AppendText(Tr($"Verified and staged update {release.Version}. Starting updater helper…\\r\\n", $"A(z) {release.Version} frissítés ellenőrizve és előkészítve. Frissítő segédprogram indítása…\\r\\n"));
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = updaterPath,
+                Arguments = $"\\\"{Environment.ProcessId}\\\" \\\"{appDir}\\\" \\\"{stagingDirectory}\\\"",
+                WorkingDirectory = appDir,
+                UseShellExecute = true
+            });
+            status.Text = Tr("The updater is waiting for StreamWelder to close.", "A frissítő a StreamWelder bezárására vár.");
+            Close();
         }
         catch (Exception ex)
         {
+            updateInstallPending = false;
             if (IsDisposed) return;
-            status.Text = Tr("Update download or verification failed.", "A frissítés letöltése vagy ellenőrzése nem sikerült.");
-            logBox.AppendText(Tr($"UPDATE ERROR: {ex.Message}\r\n", $"FRISSÍTÉSI HIBA: {ex.Message}\r\n"));
-            MessageBox.Show(this, Tr($"The update was not installed.\r\n{ex.Message}", $"A frissítés nem lett telepítve.\r\n{ex.Message}"), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            status.Text = Tr("Update installation could not be started.", "A frissítés telepítését nem sikerült elindítani.");
+            logBox.AppendText(Tr($"UPDATE ERROR: {ex.Message}\\r\\n", $"FRISSÍTÉSI HIBA: {ex.Message}\\r\\n"));
+            MessageBox.Show(this, Tr($"The update was not installed.\\r\\n{ex.Message}", $"A frissítés nem lett telepítve.\\r\\n{ex.Message}"), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
