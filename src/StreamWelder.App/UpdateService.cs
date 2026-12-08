@@ -1,13 +1,15 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Security.Cryptography;
 
 namespace StreamWelder;
 
-internal sealed record ReleaseInfo(Version Version, string ReleaseUrl, DateTimeOffset? PublishedAt, string Notes);
+internal sealed record ReleaseInfo(Version Version, string ReleaseUrl, DateTimeOffset? PublishedAt, string Notes, string AssetUrl, string AssetName, string Sha256);
 
 internal static class UpdateService
 {
     private const string LatestReleaseApi = "https://api.github.com/repos/zotoldi/StreamWelder/releases/latest";
+    private const long MaximumPackageBytes = 500L * 1024 * 1024;
     private static readonly HttpClient Client = CreateClient();
 
     public static Version CurrentVersion =>
@@ -52,7 +54,75 @@ internal static class UpdateService
             DateTimeOffset.TryParse(published.GetString(), out var parsedDate))
             publishedAt = parsedDate;
 
+        var expectedAssetName = $"StreamWelder-{latestVersion}-Windows-x64.zip";
+        if (!root.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException("The GitHub release does not contain a package asset list.");
+        var asset = assets.EnumerateArray().FirstOrDefault(x =>
+            string.Equals(x.TryGetProperty("name", out var name) ? name.GetString() : null, expectedAssetName, StringComparison.Ordinal));
+        if (asset.ValueKind == JsonValueKind.Undefined)
+            throw new InvalidDataException($"The Windows x64 package {expectedAssetName} is missing from the release.");
+
+        var assetUrl = asset.GetProperty("browser_download_url").GetString();
+        var digest = asset.TryGetProperty("digest", out var digestValue) ? digestValue.GetString() : null;
+        var size = asset.TryGetProperty("size", out var sizeValue) ? sizeValue.GetInt64() : 0;
+        if (string.IsNullOrWhiteSpace(assetUrl) || !Uri.TryCreate(assetUrl, UriKind.Absolute, out var assetUri) ||
+            assetUri.Scheme != Uri.UriSchemeHttps || assetUri.Host != "github.com")
+            throw new InvalidDataException("GitHub returned an invalid package download URL.");
+        if (size <= 0 || size > MaximumPackageBytes)
+            throw new InvalidDataException("The release package size is missing or exceeds the safety limit.");
+        if (string.IsNullOrWhiteSpace(digest) || !digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) || digest.Length != 71)
+            throw new InvalidDataException("The release package does not provide a valid SHA-256 digest.");
+
         var notes = root.TryGetProperty("body", out var body) ? body.GetString() ?? string.Empty : string.Empty;
-        return new ReleaseInfo(latestVersion, uri.ToString(), publishedAt, notes);
+        return new ReleaseInfo(latestVersion, uri.ToString(), publishedAt, notes, assetUri.ToString(), expectedAssetName, digest[7..].ToLowerInvariant());
+    }
+
+    public static async Task<string> DownloadAndVerifyAsync(ReleaseInfo release, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "StreamWelder", "Updates", release.Version.ToString());
+        Directory.CreateDirectory(directory);
+        var destination = Path.Combine(directory, release.AssetName);
+        var temporary = destination + ".download";
+        try
+        {
+            using var response = await Client.GetAsync(release.AssetUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            response.EnsureSuccessStatusCode();
+            var contentLength = response.Content.Headers.ContentLength;
+            if (contentLength is <= 0 or > MaximumPackageBytes)
+                throw new InvalidDataException("The downloaded package has an invalid or excessive size.");
+
+            await using (var input = await response.Content.ReadAsStreamAsync(cancellationToken))
+            await using (var output = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+            {
+                var buffer = new byte[81920];
+                long total = 0;
+                while (true)
+                {
+                    var read = await input.ReadAsync(buffer, cancellationToken);
+                    if (read == 0) break;
+                    total += read;
+                    if (total > MaximumPackageBytes || (contentLength.HasValue && total > contentLength.Value))
+                        throw new InvalidDataException("The downloaded package exceeded its declared size.");
+                    await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                    progress?.Report(total);
+                }
+                if (contentLength.HasValue && total != contentLength.Value)
+                    throw new InvalidDataException("The downloaded package is incomplete.");
+            }
+
+            await using var verifyStream = File.OpenRead(temporary);
+            var actualHash = Convert.ToHexString(await SHA256.HashDataAsync(verifyStream, cancellationToken)).ToLowerInvariant();
+            if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actualHash), Convert.FromHexString(release.Sha256)))
+                throw new InvalidDataException("The downloaded package SHA-256 does not match the digest published by GitHub.");
+
+            if (File.Exists(destination)) File.Delete(destination);
+            File.Move(temporary, destination);
+            return destination;
+        }
+        catch
+        {
+            try { if (File.Exists(temporary)) File.Delete(temporary); } catch { }
+            throw;
+        }
     }
 }
