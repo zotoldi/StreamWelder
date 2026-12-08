@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Security;
+using System.Windows.Forms;
 
 namespace StreamWelder.Updater;
 
@@ -17,12 +18,20 @@ internal static class Program
             if (!Directory.Exists(installDirectory) || !Directory.Exists(stagingDirectory))
                 throw new DirectoryNotFoundException("The installation or staging directory does not exist.");
 
+            var expectedStagingRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "StreamWelder", "Staging"))
+                .TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            if (!stagingDirectory.StartsWith(expectedStagingRoot, StringComparison.OrdinalIgnoreCase))
+                throw new SecurityException("The staging directory is outside the StreamWelder update workspace.");
+
             try
             {
                 using var process = Process.GetProcessById(processId);
-                process.WaitForExit();
+                var expectedExecutable = Path.GetFullPath(Path.Combine(installDirectory, "StreamWelder.exe"));
+                var runningExecutable = process.MainModule?.FileName;
+                if (string.Equals(runningExecutable, expectedExecutable, StringComparison.OrdinalIgnoreCase))
+                    process.WaitForExit();
             }
-            catch (ArgumentException) { /* The application already exited. */ }
+            catch (ArgumentException) { /* The application already exited or the PID was reused. */ }
 
             var stagedExecutable = Path.Combine(stagingDirectory, "StreamWelder.exe");
             if (!File.Exists(stagedExecutable))
@@ -77,6 +86,15 @@ internal static class Program
         catch (Exception ex)
         {
             Console.Error.WriteLine(ex);
+            try
+            {
+                MessageBox.Show(
+                    $"StreamWelder could not complete the update.\r\n\r\n{ex.Message}\r\n\r\nYour previous files were restored where possible.",
+                    "StreamWelder update",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            catch { }
             return 1;
         }
     }
