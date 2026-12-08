@@ -27,11 +27,25 @@ internal static class Program
             {
                 using var process = Process.GetProcessById(processId);
                 var expectedExecutable = Path.GetFullPath(Path.Combine(installDirectory, "StreamWelder.exe"));
-                var runningExecutable = process.MainModule?.FileName;
-                if (string.Equals(runningExecutable, expectedExecutable, StringComparison.OrdinalIgnoreCase))
-                    process.WaitForExit();
+                string? runningExecutable;
+                try
+                {
+                    runningExecutable = process.MainModule?.FileName;
+                }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+                {
+                    throw new InvalidOperationException("The updater could not verify the application process. No files were changed.", ex);
+                }
+
+                if (!string.Equals(runningExecutable, expectedExecutable, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("The supplied process ID does not belong to this StreamWelder installation. No files were changed.");
+
+                process.WaitForExit();
             }
-            catch (ArgumentException) { /* The application already exited or the PID was reused. */ }
+            catch (ArgumentException)
+            {
+                // The original application process has already exited.
+            }
 
             var stagedExecutable = Path.Combine(stagingDirectory, "StreamWelder.exe");
             if (!File.Exists(stagedExecutable))
