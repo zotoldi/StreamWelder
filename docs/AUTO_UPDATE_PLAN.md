@@ -51,10 +51,13 @@ The update flow must never silently interrupt downloads. Existing download behav
 - [x] Hungarian and English update prompts with version, publication date, and release notes.
 - [x] No-update and network-error behavior; the startup check fails silently and never blocks downloads.
 - [x] Milestone 2: download the Windows x64 package and verify its SHA-256 digest.
-- [ ] Milestone 3: wait for queue idle and install through a separate updater helper.
-- [ ] Milestone 3: wait for queue idle and install through a separate updater helper.
+- [x] Milestone 3: wait for queued and active downloads to finish before installation.
+- [x] Milestone 3: extract the verified archive into a validated staging directory.
+- [x] Milestone 3: launch a separate updater helper after the application exits.
+- [x] Milestone 3: back up replaced files and roll back if replacement fails.
+- [x] Preserve settings, history, logs, output files, and unrelated user files by updating package files in place without deleting unknown files.
 
-The first two milestones now detect a stable update, ask for confirmation, download the exact versioned Windows x64 ZIP, and verify its size and SHA-256 digest against GitHub release metadata. The verified archive is kept in the user's temporary directory. No files are installed or replaced yet.
+The first three milestones now detect a stable update, ask for confirmation, wait for the queue to become idle, download the exact versioned Windows x64 ZIP, verify its size and SHA-256 digest, validate archive paths and required files, and install through a separate helper process. The helper waits for the main application to exit, backs up every replaced file, and restores backups if replacement fails. It does not delete files that are absent from the package, so settings, history, output files, logs, and unrelated user files remain untouched. The helper is included in future release packages.
 
 ## Implementation sequence
 
