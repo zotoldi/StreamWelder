@@ -526,15 +526,15 @@ internal sealed class MainForm : Form
                 : release.Notes.Trim();
             if (notes.Length > 1800) notes = notes[..1800] + "…";
             var message = Tr(
-                $"A new stable version is available: {release.Version}\\r\\nCurrent version: {UpdateService.CurrentVersion}\\r\\n\\r\\n{notes}\\r\\n\\r\\nOpen the GitHub release page?",
-                $"Új stabil verzió érhető el: {release.Version}\\r\\nJelenlegi verzió: {UpdateService.CurrentVersion}\\r\\n\\r\\n{notes}\\r\\n\\r\\nMegnyitod a GitHub kiadási oldalát?");
+                $"A new stable version is available: {release.Version}\r\nCurrent version: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nOpen the GitHub release page?",
+                $"Új stabil verzió érhető el: {release.Version}\r\nJelenlegi verzió: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nMegnyitod a GitHub kiadási oldalát?");
             if (MessageBox.Show(this, message, Tr("StreamWelder update available", "StreamWelder-frissítés érhető el"), MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                 OpenUrl(release.ReleaseUrl);
         }
         catch (Exception ex)
         {
             if (userInitiated && !IsDisposed)
-                MessageBox.Show(this, Tr($"Could not check for updates:\\r\\n{ex.Message}", $"A frissítések keresése nem sikerült:\\r\\n{ex.Message}"), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, Tr($"Could not check for updates:\r\n{ex.Message}", $"A frissítések keresése nem sikerült:\r\n{ex.Message}"), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         finally
         {
