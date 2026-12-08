@@ -534,8 +534,8 @@ internal sealed class MainForm : Form
             var publishedText = release.PublishedAt?.ToLocalTime().ToString("yyyy-MM-dd") ?? Tr("Unknown", "Ismeretlen");
             var sizeMb = release.AssetSize / 1024d / 1024d;
             var message = Tr(
-                $"A new stable version is available: {release.Version}\r\nPublished: {publishedText}\r\nPackage size: {sizeMb:0.0} MB\r\nCurrent version: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nDownload and verify the update package now?",
-                $"Új stabil verzió érhető el: {release.Version}\r\nKiadás dátuma: {publishedText}\r\nCsomag mérete: {sizeMb:0.0} MB\r\nJelenlegi verzió: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nLetöltöd és ellenőrzöd a frissítőcsomagot?");
+                $"A new stable version is available: {release.Version}\r\nPublished: {publishedText}\r\nPackage size: {sizeMb:0.0} MB\r\nCurrent version: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nDownload and install the update now?",
+                $"Új stabil verzió érhető el: {release.Version}\r\nKiadás dátuma: {publishedText}\r\nCsomag mérete: {sizeMb:0.0} MB\r\nJelenlegi verzió: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nLetöltöd és telepíted a frissítést?");
             if (MessageBox.Show(this, message, Tr("StreamWelder update available", "StreamWelder-frissítés érhető el"), MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                 await DownloadUpdateAsync(release);
         }
