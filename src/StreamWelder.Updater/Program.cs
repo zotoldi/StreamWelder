@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.IO.Compression;
 using System.Security;
 
 namespace StreamWelder.Updater;
@@ -18,8 +17,12 @@ internal static class Program
             if (!Directory.Exists(installDirectory) || !Directory.Exists(stagingDirectory))
                 throw new DirectoryNotFoundException("The installation or staging directory does not exist.");
 
-            using (var process = Process.GetProcessById(processId))
+            try
+            {
+                using var process = Process.GetProcessById(processId);
                 process.WaitForExit();
+            }
+            catch (ArgumentException) { /* The application already exited. */ }
 
             var stagedExecutable = Path.Combine(stagingDirectory, "StreamWelder.exe");
             if (!File.Exists(stagedExecutable))
@@ -33,6 +36,8 @@ internal static class Program
                 foreach (var source in Directory.EnumerateFiles(stagingDirectory, "*", SearchOption.AllDirectories))
                 {
                     var relative = Path.GetRelativePath(stagingDirectory, source);
+                    if (string.Equals(relative, "StreamWelder.Updater.exe", StringComparison.OrdinalIgnoreCase))
+                        continue; // The running helper cannot replace its own executable.
                     var destination = Path.GetFullPath(Path.Combine(installDirectory, relative));
                     if (!destination.StartsWith(installDirectory.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                         throw new SecurityException("A staged path escaped the installation directory.");
@@ -44,8 +49,8 @@ internal static class Program
                         Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
                         File.Copy(destination, backup, true);
                     }
-                    File.Copy(source, destination, true);
                     replaced.Add(relative);
+                    File.Copy(source, destination, true);
                 }
             }
             catch
