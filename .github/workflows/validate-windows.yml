@@ -1,0 +1,26 @@
+name: Validate Windows application
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - "feature/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build Windows x64 application
+        run: dotnet build "src/StreamWelder.App/StreamWelder.App.csproj" -c Release -r win-x64 --self-contained true
