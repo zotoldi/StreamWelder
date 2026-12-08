@@ -51,9 +51,10 @@ internal static class Program
             if (!File.Exists(stagedExecutable))
                 throw new InvalidDataException("The staged package does not contain StreamWelder.exe.");
 
-            var backupDirectory = Path.Combine(Path.GetTempPath(), "StreamWelder", "Rollback", DateTime.UtcNow.ToString("yyyyMMddHHmmssfff"));
+            var backupDirectory = Path.Combine(Path.GetTempPath(), "StreamWelder", "Rollback", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(backupDirectory);
             var replaced = new List<string>();
+            Process? launchedProcess = null;
             try
             {
                 foreach (var source in Directory.EnumerateFiles(stagingDirectory, "*", SearchOption.AllDirectories))
@@ -75,10 +76,33 @@ internal static class Program
                 }
 
                 var executable = Path.Combine(installDirectory, "StreamWelder.exe");
-                Process.Start(new ProcessStartInfo(executable) { WorkingDirectory = installDirectory, UseShellExecute = true });
+                launchedProcess = Process.Start(new ProcessStartInfo(executable)
+                {
+                    WorkingDirectory = installDirectory,
+                    UseShellExecute = true
+                }) ?? throw new InvalidOperationException("Windows did not return a process for the updated application.");
+
+                // Wait for the WinForms message loop to become idle, then make sure
+                // the new process survives a short startup health window.
+                if (!launchedProcess.WaitForInputIdle(15000))
+                    throw new InvalidOperationException("The updated application did not become ready within 15 seconds.");
+
+                if (!launchedProcess.WaitForExit(2000) && !launchedProcess.HasExited)
+                {
+                    // The application remained alive after reaching its message loop.
+                }
+                else
+                {
+                    throw new InvalidOperationException($"The updated application exited during startup (exit code {launchedProcess.ExitCode}).");
+                }
             }
             catch
             {
+                if (launchedProcess is { HasExited: false })
+                {
+                    try { launchedProcess.Kill(true); launchedProcess.WaitForExit(5000); } catch { }
+                }
+
                 foreach (var relative in replaced.AsEnumerable().Reverse())
                 {
                     var destination = Path.Combine(installDirectory, relative);
@@ -91,6 +115,10 @@ internal static class Program
                     catch { }
                 }
                 throw;
+            }
+            finally
+            {
+                launchedProcess?.Dispose();
             }
 
             try { Directory.Delete(stagingDirectory, true); } catch { }
