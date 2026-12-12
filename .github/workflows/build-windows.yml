@@ -123,3 +123,4 @@ jobs:
           tag_name: ${{ github.ref_name }}
           files: dist/StreamWelder-*-Windows-x64.zip
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
