@@ -474,10 +474,13 @@ internal sealed class MainForm : Form
                 taskList.EndUpdate();
             }
         }
-        else if (active.Count > 0)
+        else
         {
-            // Progress/speed text is read from each DownloadItem during owner
-            // drawing, so repaint without clearing or reconstructing the list.
+            // DownloadItem instances stay in the same ListBox position when an
+            // active task moves into the completed collection. In that case the
+            // membership/order comparison above is unchanged, but its State and
+            // ProgressText have changed. Always request an owner-draw repaint so
+            // completion is visible without requiring a mouse/focus event.
             taskList.Invalidate();
         }
 
