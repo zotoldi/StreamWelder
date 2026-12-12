@@ -1,4 +1,4 @@
-# StreamWelder 1.3.0
+# StreamWelder 1.4.0
 
 StreamWelder is a free, open-source Windows video download manager built with .NET 10 and Windows Forms. It supports M3U8/HLS, MP4 and WEBM downloads, with native Chromium browser integration for Google Chrome and Opera GX.
 
@@ -25,6 +25,18 @@ StreamWelder is a free, open-source Windows video download manager built with .N
 - Alternatively, Tampermonkey in a supported browser for userscript integration
 
 The Windows x64 N_m3u8DL-RE engine is bundled with the release package. No separate engine download is required.
+
+## Updating from 1.3.0
+
+The automatic updater is introduced in version 1.4.0. Because StreamWelder 1.3.0 does not contain the update checker, users currently running 1.3.0 must perform this first update manually:
+
+1. Close StreamWelder.
+2. Download the latest Windows x64 ZIP from [GitHub Releases](https://github.com/zotoldi/StreamWelder/releases).
+3. Make a backup of the existing StreamWelder folder.
+4. Extract the new package into the same folder as the existing installation and allow Windows to replace the application files. Do not delete the folder first; keeping it preserves local settings and other files that are not part of the release package.
+5. Start the new `StreamWelder.exe`. Future stable releases can then be checked and installed from inside the application.
+
+If you prefer a clean installation, extract the package to a new writable folder and configure the application again.
 
 ## Installation
 

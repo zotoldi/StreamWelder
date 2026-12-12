@@ -43,13 +43,15 @@ internal sealed class MainForm : Form
     private Button startButton = null!;
     private readonly ComboBox language = new();
     private readonly ComboBox duplicateBehavior = new();
+    private int updateCheckRunning;
+    private bool updateInstallPending;
 
     public MainForm()
     {
         settingsPath = Path.Combine(appDir, "StreamWelder.settings.json");
         settings = AppSettings.Load(settingsPath);
         DownloadItem.UseHungarian = settings.Language == "hu";
-        Text = Tr("StreamWelder 1.3.0 – Video Downloader", "StreamWelder 1.3.0 – Videóletöltő");
+        Text = Tr("StreamWelder 1.4.0 – Video Downloader", "StreamWelder 1.4.0 – Videóletöltő");
         ClientSize = new Size(914, 792);
         MinimumSize = new Size(930, 830);
         StartPosition = FormStartPosition.CenterScreen;
@@ -95,13 +97,14 @@ internal sealed class MainForm : Form
         downloadTimer.Tick += (_, _) => TickDownloads();
         downloadTimer.Start();
         StartBrowserBridge();
+        Shown += async (_, _) => await CheckForUpdatesAsync(userInitiated: false);
         status.Text = Tr($"Downloader: {(File.Exists(Path.Combine(appDir, "N_m3u8DL-RE.exe")) ? "M3U8 engine ready" : "M3U8 engine missing (MP4/WebM are ready)")}. Browser bridge: {(bridgeListener is null ? "offline" : "active")}.", $"Letöltő: {(File.Exists(Path.Combine(appDir, "N_m3u8DL-RE.exe")) ? "M3U8 motor kész" : "M3U8 motor hiányzik (MP4/WebM elérhető)")}. Böngészőkapcsolat: {(bridgeListener is null ? "nem aktív" : "aktív")}.");
     }
 
     private void AddHeader()
     {
         AddLabel("StreamWelder", 105, 13, 250, 30, 15F, true);
-        AddLabel("1.3.0  |  Windows edition", 105, 38, 300, 22, 8.5F, false, MutedColor);
+        AddLabel("1.4.0  |  Windows edition", 105, 38, 300, 22, 8.5F, false, MutedColor);
 
         var langLabel = AddLabel(Tr("Language", "Nyelv"), 610, 16, 75, 24, 8.5F, false, MutedColor);
         language.Location = new Point(685, 12);
@@ -240,8 +243,8 @@ internal sealed class MainForm : Form
             topmost.Text = TopMost ? Tr("Always on top: ON", "Mindig felül: BE") : Tr("Always on top: OFF", "Mindig felül: KI");
             SaveSettings();
         };
-        var history = AddButton(Tr("History", "Előzmények"), 730, 470, 100, 42);
-        history.Click += (_, _) => MessageBox.Show(Tr("History migration is planned for the next stage.", "Az előzmények funkció átültetése egy későbbi frissítésben érkezik."), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        var updates = AddButton(Tr("Check updates", "Frissítések"), 730, 470, 155, 42);
+        updates.Click += async (_, _) => await CheckForUpdatesAsync(userInitiated: true);
 
         AddLabel(Tr("Output folder:", "Mentési mappa:"), 24, 518, 95, 24);
         pathValue.Text = settings.SaveDir;
@@ -284,6 +287,11 @@ internal sealed class MainForm : Form
 
     private void AddUrl(string input, string title = "", string referer = "", string origin = "", string userAgent = "", bool isManual = false)
     {
+        if (updateInstallPending)
+        {
+            uiLogItems.Enqueue(Tr("A software update is waiting for the download queue to finish. New links are temporarily ignored.", "A frissítés a letöltési sor befejezésére vár. Az új linkeket átmenetileg figyelmen kívül hagyjuk."));
+            return;
+        }
         var value = input.Trim();
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") ||
             !(Regex.IsMatch(uri.AbsolutePath, @"\.(m3u8|mp4|webm)$", RegexOptions.IgnoreCase) ||
@@ -503,6 +511,105 @@ internal sealed class MainForm : Form
             e.Graphics.DrawRectangle(pen, e.Bounds.X, e.Bounds.Y, e.Bounds.Width - 1, e.Bounds.Height - 1);
         }
         e.DrawFocusRectangle();
+    }
+
+    private async Task CheckForUpdatesAsync(bool userInitiated)
+    {
+        if (Interlocked.Exchange(ref updateCheckRunning, 1) != 0) return;
+        try
+        {
+            var release = await UpdateService.CheckForUpdateAsync();
+            if (IsDisposed || !IsHandleCreated) return;
+            if (release is null)
+            {
+                if (userInitiated)
+                    MessageBox.Show(this, Tr("You are using the latest stable version.", "A legfrissebb stabil verziót használod."), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            var notes = string.IsNullOrWhiteSpace(release.Notes)
+                ? Tr("No release notes were provided.", "Ehhez a kiadáshoz nem tartozik leírás.")
+                : release.Notes.Trim();
+            if (notes.Length > 1800) notes = notes[..1800] + "…";
+            var publishedText = release.PublishedAt?.ToLocalTime().ToString("yyyy-MM-dd") ?? Tr("Unknown", "Ismeretlen");
+            var sizeMb = release.AssetSize / 1024d / 1024d;
+            var message = Tr(
+                $"A new stable version is available: {release.Version}\r\nPublished: {publishedText}\r\nPackage size: {sizeMb:0.0} MB\r\nCurrent version: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nDownload and install the update now?",
+                $"Új stabil verzió érhető el: {release.Version}\r\nKiadás dátuma: {publishedText}\r\nCsomag mérete: {sizeMb:0.0} MB\r\nJelenlegi verzió: {UpdateService.CurrentVersion}\r\n\r\n{notes}\r\n\r\nLetöltöd és telepíted a frissítést?");
+            if (MessageBox.Show(this, message, Tr("StreamWelder update available", "StreamWelder-frissítés érhető el"), MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                await DownloadUpdateAsync(release);
+        }
+        catch (Exception ex)
+        {
+            if (userInitiated && !IsDisposed)
+                MessageBox.Show(this, Tr($"Could not check for updates:\r\n{ex.Message}", $"A frissítések keresése nem sikerült:\r\n{ex.Message}"), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref updateCheckRunning, 0);
+        }
+    }
+
+    private async Task DownloadUpdateAsync(ReleaseInfo release)
+    {
+        if (queue.Count > 0 || active.Count > 0)
+        {
+            var answer = MessageBox.Show(this,
+                Tr("Downloads are still queued or running. StreamWelder will wait until every task has finished before installing the update. Start any queued tasks now?",
+                   "Még vannak várakozó vagy futó letöltések. A StreamWelder megvárja az összes feladat befejezését a frissítés előtt. Elindítsa a várakozó feladatokat is?"),
+                Tr("Wait for downloads", "Várakozás a letöltésekre"),
+                MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            if (answer != DialogResult.Yes) return;
+        }
+
+        updateInstallPending = true;
+        try
+        {
+            if (queue.Count > 0 && !runStarted) StartQueue();
+            status.Text = Tr("Waiting for all downloads to finish…", "Várakozás az összes letöltés befejezésére…");
+            while (queue.Count > 0 || active.Count > 0)
+            {
+                if (IsDisposed || !IsHandleCreated) return;
+                await Task.Delay(500);
+            }
+
+            status.Text = Tr("Downloading and verifying update package…", "Frissítőcsomag letöltése és ellenőrzése…");
+            logBox.AppendText(Tr($"Downloading update {release.Version}…\r\n", $"Frissítés letöltése: {release.Version}…\r\n"));
+            var progress = new Progress<long>(downloaded =>
+            {
+                if (IsDisposed) return;
+                status.Text = Tr(
+                    $"Update download: {downloaded / 1024d / 1024d:0.0} / {release.AssetSize / 1024d / 1024d:0.0} MB",
+                    $"Frissítés letöltése: {downloaded / 1024d / 1024d:0.0} / {release.AssetSize / 1024d / 1024d:0.0} MB");
+            });
+
+            var packagePath = await UpdateService.DownloadAndVerifyAsync(release, progress);
+            var stagingDirectory = UpdateService.ExtractAndValidate(packagePath, release.Version);
+            var updaterPath = Path.Combine(stagingDirectory, "StreamWelder.Updater.exe");
+            if (!File.Exists(updaterPath))
+                throw new FileNotFoundException(Tr("The updater helper is missing from the verified update package.", "A frissítő segédprogram hiányzik az ellenőrzött frissítőcsomagból."), updaterPath);
+
+            logBox.AppendText(Tr($"Verified and staged update {release.Version}. Starting updater helper…\r\n", $"A(z) {release.Version} frissítés ellenőrizve és előkészítve. Frissítő segédprogram indítása…\r\n"));
+            using var updaterProcess = Process.Start(new ProcessStartInfo
+            {
+                FileName = updaterPath,
+                WorkingDirectory = appDir,
+                UseShellExecute = true,
+                ArgumentList = { Environment.ProcessId.ToString(), appDir, stagingDirectory }
+            }) ?? throw new InvalidOperationException(Tr(
+                "Windows did not start the updater helper.",
+                "A Windows nem tudta elindítani a frissítő segédprogramot."));
+            status.Text = Tr("The updater is waiting for StreamWelder to close.", "A frissítő a StreamWelder bezárására vár.");
+            Close();
+        }
+        catch (Exception ex)
+        {
+            updateInstallPending = false;
+            if (IsDisposed) return;
+            status.Text = Tr("Update installation could not be started.", "A frissítés telepítését nem sikerült elindítani.");
+            logBox.AppendText(Tr($"UPDATE ERROR: {ex.Message}\r\n", $"FRISSÍTÉSI HIBA: {ex.Message}\r\n"));
+            MessageBox.Show(this, Tr($"The update was not installed.\r\n{ex.Message}", $"A frissítés nem lett telepítve.\r\n{ex.Message}"), "StreamWelder", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
     }
 
     private string Tr(string english, string hungarian) => settings.Language == "hu" ? hungarian : english;

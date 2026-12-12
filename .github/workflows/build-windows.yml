@@ -1,10 +1,10 @@
-name: Build and publish StreamWelder 1.3.0
+name: Build and publish StreamWelder
 
 on:
   workflow_dispatch:
   push:
     tags:
-      - "v1.3.*"
+      - "v1.*"
 
 permissions:
   contents: write
@@ -50,12 +50,18 @@ jobs:
       - name: Publish Windows x64 application
         shell: pwsh
         run: |
-          dotnet publish "src/StreamWelder.App/StreamWelder.App.csproj" -c Release -r win-x64 --self-contained true -o "dist/StreamWelder-1.3.0-Windows-x64"
+          dotnet publish "src/StreamWelder.App/StreamWelder.App.csproj" -c Release -r win-x64 --self-contained true -o "dist/StreamWelder-Windows-x64"
+          dotnet publish "src/StreamWelder.Updater/StreamWelder.Updater.csproj" -c Release -r win-x64 --self-contained true -o "dist/updater"
+          Copy-Item "dist/updater/StreamWelder.Updater.exe" "dist/StreamWelder-Windows-x64/StreamWelder.Updater.exe"
+          $version = if ($env:GITHUB_REF -match "^refs/tags/v(.+)$") { $Matches[1] } else { "1.4.0" }
+          $package = "dist/StreamWelder-$version-Windows-x64"
+          Rename-Item "dist/StreamWelder-Windows-x64" "StreamWelder-$version-Windows-x64"
 
       - name: Assemble release package
         shell: pwsh
         run: |
-          $package = "dist/StreamWelder-1.3.0-Windows-x64"
+          $version = if ($env:GITHUB_REF -match "^refs/tags/v(.+)$") { $Matches[1] } else { "1.4.0" }
+          $package = "dist/StreamWelder-$version-Windows-x64"
           $support = @(
             "README.md",
             "CHANGELOG.md",
@@ -85,14 +91,14 @@ jobs:
           }
           Copy-Item "browser-extension" $package -Recurse
 
-          $zip = "dist/StreamWelder-1.3.0-Windows-x64.zip"
+          $zip = "dist/StreamWelder-$version-Windows-x64.zip"
           Compress-Archive -Path "$package/*" -DestinationPath $zip -Force
 
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $archive = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $PWD $zip))
           try {
             $entries = $archive.Entries.FullName
-            foreach ($required in @("StreamWelder.exe", "N_m3u8DL-RE.exe", "browser-extension/manifest.json")) {
+            foreach ($required in @("StreamWelder.exe", "StreamWelder.Updater.exe", "N_m3u8DL-RE.exe", "browser-extension/manifest.json")) {
               if ($entries -notcontains $required) {
                 throw "Release ZIP is missing required file: $required"
               }
@@ -105,15 +111,15 @@ jobs:
       - name: Upload release package
         uses: actions/upload-artifact@v6
         with:
-          name: StreamWelder-1.3.0-Windows-x64
-          path: dist/StreamWelder-1.3.0-Windows-x64.zip
+          name: StreamWelder-Windows-x64
+          path: dist/StreamWelder-${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '1.4.0' }}-Windows-x64.zip
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v1.3.')
+        if: startsWith(github.ref, 'refs/tags/v1.')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          files: dist/StreamWelder-1.3.0-Windows-x64.zip
+          files: dist/StreamWelder-${{ github.ref_name }}-Windows-x64.zip
           generate_release_notes: true
