@@ -590,13 +590,15 @@ internal sealed class MainForm : Form
                 throw new FileNotFoundException(Tr("The updater helper is missing from the verified update package.", "A frissítő segédprogram hiányzik az ellenőrzött frissítőcsomagból."), updaterPath);
 
             logBox.AppendText(Tr($"Verified and staged update {release.Version}. Starting updater helper…\r\n", $"A(z) {release.Version} frissítés ellenőrizve és előkészítve. Frissítő segédprogram indítása…\r\n"));
-            Process.Start(new ProcessStartInfo
+            using var updaterProcess = Process.Start(new ProcessStartInfo
             {
                 FileName = updaterPath,
                 WorkingDirectory = appDir,
                 UseShellExecute = true,
                 ArgumentList = { Environment.ProcessId.ToString(), appDir, stagingDirectory }
-            });
+            }) ?? throw new InvalidOperationException(Tr(
+                "Windows did not start the updater helper.",
+                "A Windows nem tudta elindítani a frissítő segédprogramot."));
             status.Text = Tr("The updater is waiting for StreamWelder to close.", "A frissítő a StreamWelder bezárására vár.");
             Close();
         }
