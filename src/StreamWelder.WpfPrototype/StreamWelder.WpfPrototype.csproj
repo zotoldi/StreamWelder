@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>StreamWelder.WpfPrototype</AssemblyName>
+    <RootNamespace>StreamWelder.WpfPrototype</RootNamespace>
+    <ApplicationIcon>../../StreamWelder.ico</ApplicationIcon>
+    <Version>2.0.0-preview.1</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="../../StreamWelder_logo.png" Link="Assets/StreamWelder_logo.png" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../StreamWelder_logo.png')" />
+    <Content Include="../../StreamWelder.ico" Link="Assets/StreamWelder.ico" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../StreamWelder.ico')" />
+  </ItemGroup>
+</Project>
