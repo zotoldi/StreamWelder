@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.4.0 – automatic updates and task-list stability
+
+- Added a stable-release update checker with Hungarian and English notifications.
+- Added a separate updater helper to safely replace application files after the main application closes.
+- Verify downloaded release packages against the GitHub-provided SHA-256 digest before installation.
+- Added update staging and archive validation, including path traversal, symbolic-link, file-count and size checks.
+- Added backup and rollback handling so an unsuccessful update can restore the previous application.
+- Wait for active and queued downloads to finish before applying an update.
+- Preserve user settings, download history, output folder and logs during updates.
+- Fixed completed download tasks not repainting immediately in the task list.
+- Reduced task-list flickering by repainting only rows whose visible content changes.
+- Preserved task selection and multi-selection behavior.
+
+### Known limitations
+
+- Rare residual task-list flickering may still occur; a full task-list redesign is deferred to version 2.0.
+- Updating from version 1.3.0 to 1.4.0 must be done manually because version 1.3.0 does not include the update checker. Subsequent stable updates can use the built-in updater.
+- Code signing is not yet enabled.
+
 ## 1.3.0 – browser integration and localization
 
 - Added a native Chromium Manifest V3 browser extension for Chrome and Opera GX.
