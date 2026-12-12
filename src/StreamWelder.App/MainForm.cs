@@ -22,6 +22,7 @@ internal sealed class MainForm : Form
     private readonly List<DownloadItem> active = [];
     private readonly List<DownloadItem> completed = [];
     private DownloadItem[] renderedQueueItems = [];
+    private string[] renderedQueueDisplay = [];
     private readonly ConcurrentQueue<string> bridgeItems = new();
     private readonly ConcurrentQueue<string> uiLogItems = new();
     private readonly System.Windows.Forms.Timer downloadTimer = new() { Interval = 500 };
@@ -450,6 +451,9 @@ internal sealed class MainForm : Form
             .Concat(active)
             .Concat(completed.AsEnumerable().Reverse().Take(10))
             .ToArray();
+        var currentDisplay = currentItems
+            .Select(item => $"{item.State}\\0{item}")
+            .ToArray();
 
         var listChanged = currentItems.Length != renderedQueueItems.Length ||
             !currentItems.SequenceEqual(renderedQueueItems);
@@ -463,6 +467,7 @@ internal sealed class MainForm : Form
                 taskList.Items.Clear();
                 taskList.Items.AddRange(currentItems);
                 renderedQueueItems = currentItems;
+                renderedQueueDisplay = currentDisplay;
                 foreach (var selected in selectedItems)
                 {
                     var selectedIndex = taskList.Items.IndexOf(selected);
@@ -476,12 +481,18 @@ internal sealed class MainForm : Form
         }
         else
         {
-            // DownloadItem instances stay in the same ListBox position when an
-            // active task moves into the completed collection. In that case the
-            // membership/order comparison above is unchanged, but its State and
-            // ProgressText have changed. Always request an owner-draw repaint so
-            // completion is visible without requiring a mouse/focus event.
-            taskList.Invalidate();
+            // Redraw only rows whose visible text or state-dependent styling changed.
+            // Invalidating the entire owner-drawn ListBox every 500 ms caused
+            // continuous flicker even when most rows were unchanged.
+            for (var i = 0; i < currentDisplay.Length; i++)
+            {
+                if (i < renderedQueueDisplay.Length &&
+                    string.Equals(currentDisplay[i], renderedQueueDisplay[i], StringComparison.Ordinal))
+                    continue;
+
+                taskList.Invalidate(taskList.GetItemRectangle(i));
+            }
+            renderedQueueDisplay = currentDisplay;
         }
 
         stats.Text = Tr($"Queue: {queue.Count}    Active: {active.Count}    Completed: {completed.Count(x => x.State == "Completed")}    Errors: {failedCount}", $"Várólista: {queue.Count}    Aktív: {active.Count}    Kész: {completed.Count(x => x.State == "Completed")}    Hibák: {failedCount}");
