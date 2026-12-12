@@ -35,3 +35,13 @@ jobs:
           foreach ($required in @("StreamWelder.exe", "StreamWelder.Updater.exe")) {
             if (-not (Test-Path "dist/app/$required")) { throw "Published update package is missing $required" }
           }
+
+      - name: Upload Windows x64 test build
+        uses: actions/upload-artifact@v6
+        with:
+          name: StreamWelder-UI-Fix-Windows-x64
+          path: |
+            dist/app/**
+            !dist/app/StreamWelder.settings.json
+          if-no-files-found: error
+          retention-days: 14
