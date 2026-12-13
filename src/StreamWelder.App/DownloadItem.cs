@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace StreamWelder;
 
-internal sealed class DownloadItem
+public sealed class DownloadItem
 {
     public static bool UseHungarian { get; set; }
     public required string Url { get; set; }
