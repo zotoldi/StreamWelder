@@ -13,7 +13,7 @@
     <SelfContained>true</SelfContained>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="../../StreamWelder_logo.png" Link="Assets/StreamWelder_logo.png" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../StreamWelder_logo.png')" />
+    <Resource Include="../../StreamWelder_logo.png" Link="Assets/StreamWelder_logo.png" />
     <Content Include="../../StreamWelder.ico" Link="Assets/StreamWelder.ico" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../StreamWelder.ico')" />
   </ItemGroup>
 </Project>
