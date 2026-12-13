@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -108,7 +107,7 @@ public partial class MainWindow : Window
     }
 }
 
-public sealed class DownloadItem : INotifyPropertyChanged
+public sealed class DownloadItem
 {
     public string Name { get; }
     public string Type { get; }
@@ -126,6 +125,4 @@ public sealed class DownloadItem : INotifyPropertyChanged
         Speed = speed;
         Status = status;
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 }
