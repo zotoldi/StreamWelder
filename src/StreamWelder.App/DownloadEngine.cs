@@ -50,6 +50,12 @@ public static class DownloadEngine
                 startInfo.ArgumentList.Add("--header");
                 startInfo.ArgumentList.Add("Origin: " + item.Origin);
             }
+            if (!string.IsNullOrWhiteSpace(item.CookieHeader) &&
+                !item.CookieHeader.Contains('\\r') && !item.CookieHeader.Contains('\\n'))
+            {
+                startInfo.ArgumentList.Add("--header");
+                startInfo.ArgumentList.Add("Cookie: " + item.CookieHeader);
+            }
             else if (item.Type == "WEBM" && item.Referer.Contains("videa.hu", StringComparison.OrdinalIgnoreCase))
             {
                 startInfo.ArgumentList.Add("--header");
@@ -68,6 +74,7 @@ public static class DownloadEngine
             AddHeader(startInfo, "Referer", item.Referer);
             AddHeader(startInfo, "Origin", item.Origin);
             AddHeader(startInfo, "User-Agent", item.UserAgent);
+            AddHeader(startInfo, "Cookie", item.CookieHeader);
         }
 
         var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
