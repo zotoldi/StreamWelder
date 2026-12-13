@@ -1,30 +1,27 @@
 # StreamWelder Browser Extension
 
-The StreamWelder Link Grabber is a Chromium Manifest V3 extension for Google Chrome and Opera GX.
+The StreamWelder Link Grabber is a Chromium Manifest V3 extension for Google Chrome, Microsoft Edge and Opera GX.
 
-## Current MVP
+## How it works
 
-- Detects network requests ending in `.m3u8`, `.mp4`, or `.webm`, including Videa video hosts.
-- Shows detected media URLs in the extension popup.
-- Sends detected links to the running StreamWelder desktop application through its loopback bridge at `127.0.0.1:18473`.
-- Provides an enable/disable switch and a clear-list action.
-- Uses the existing StreamWelder dark purple/pink visual identity.
+- Detects supported media URLs from browser network requests: `.m3u8`, `.mp4`, `.webm`, and supported Videa hosts.
+- Shows detected media URLs in the extension popup and floating grabber.
+- Sends selected links to the StreamWelder desktop application through Chrome Native Messaging.
+- The Native Messaging host forwards messages to the desktop application over a Windows named pipe restricted to the current Windows user.
+- The extension does not require Tampermonkey or a localhost HTTP permission.
 
-## Install for testing
+## Install for development
 
-1. Extract the StreamWelder Windows x64 package.
-2. Open `chrome://extensions` in Chrome or `opera://extensions` in Opera GX.
-3. Enable **Developer mode**.
-4. Choose **Load unpacked**.
-5. Select the included `browser-extension` folder.
-6. Start StreamWelder, then open a page that plays a supported video format.
-7. Open the StreamWelder extension popup to inspect detected links.
+1. Build and publish both `StreamWelder.App` and `StreamWelder.NativeHost` into the same output directory.
+2. Load the `browser-extension` directory as an unpacked extension from `chrome://extensions`.
+3. Register the Native Messaging host for the extension ID using the included `install-native-host.ps1` script (see the repository's Windows installation instructions).
+4. Start StreamWelder or select a detected media URL. The Native Messaging host can start the desktop application if it is not already running.
 
-The extension requires access to web requests on visited sites so it can identify media URLs. The browser displays this permission during installation.
+## Store submission notes
 
-## Notes
+- The final extension ID assigned by the Chrome Web Store must be added to the Native Messaging host manifest's `allowed_origins`.
+- The Windows installer must register the Native Messaging host manifest under the browser's Native Messaging registry key.
+- The extension requests broad website access because media URLs must be observed across supported sites. This purpose must be clearly explained in the store listing and privacy disclosure.
+- DRM-protected media and content protected by access restrictions are not supported. Users must have the right to download the media they submit.
 
-- Keep the Tampermonkey userscript available as a fallback until the extension has been tested on the same sites and browsers.
-- This is an initial development build, not a store-published release.
-- The extension and desktop bridge must be running in the same Windows user session.
-- DRM-protected media and content protected by access restrictions are not supported.
+This is a development build. Store publication is not complete until the extension ID, installation flow, privacy disclosures, and browser review requirements have been verified.
