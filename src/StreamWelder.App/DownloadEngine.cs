@@ -165,8 +165,17 @@ public static class DownloadEngine
     public static string SafeName(string candidate, string fallback)
     {
         var name = string.IsNullOrWhiteSpace(candidate) ? fallback : candidate.Trim();
-        name = Regex.Replace(name, "[<>:\"/\\\\|?*\\x00-\\x1F]", "_").Trim().TrimEnd('.');
-        if (name.Length > 140) name = name[..140].Trim();
+
+        // Strip long hexadecimal request/cache IDs accidentally prefixed to media filenames.
+        name = Regex.Replace(name, @"^(?:[a-fA-F0-9]{24,})[_\-. ]+", "", RegexOptions.CultureInvariant);
+
+        // Treat underscores and repeated separators as word spacing, not filename decoration.
+        name = name.Replace('_', ' ');
+        name = Regex.Replace(name, @"[<>:""/\\|?*\x00-\x1F]", " ");
+        name = Regex.Replace(name, @"[. ]{2,}", " ");
+        name = Regex.Replace(name, @"\s+", " ").Trim(' ', '.', '-', '_');
+
+        if (name.Length > 140) name = name[..140].TrimEnd(' ', '.', '-', '_');
         return string.IsNullOrWhiteSpace(name) ? fallback : name;
     }
 
