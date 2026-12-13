@@ -1,17 +1,17 @@
 {
   "manifest_version": 3,
   "name": "StreamWelder Link Grabber",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Detects media links and sends them to StreamWelder.",
   "permissions": [
     "storage",
     "tabs",
     "webRequest",
-    "webNavigation"
+    "webNavigation",
+    "nativeMessaging"
   ],
   "host_permissions": [
-    "<all_urls>",
-    "http://127.0.0.1:18473/*"
+    "<all_urls>"
   ],
   "background": {
     "service_worker": "service-worker.js"
