@@ -81,7 +81,9 @@ jobs:
 
           $guides = @(
             "docs/TAMPERMONKEY_INSTALL_HU.html",
-            "docs/TAMPERMONKEY_INSTALL_EN.html"
+            "docs/TAMPERMONKEY_INSTALL_EN.html",
+            "docs/NATIVE_MESSAGING_INSTALL_HU.md",
+            "docs/NATIVE_MESSAGING_INSTALL_EN.md"
           )
           foreach ($guide in $guides) {
             if (-not (Test-Path $guide)) { throw "Required installation guide is missing: $guide" }
