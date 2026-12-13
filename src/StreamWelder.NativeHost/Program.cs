@@ -70,7 +70,7 @@ internal static class Program
 
         await writer.WriteLineAsync(Encoding.UTF8.GetString(message));
         var response = await reader.ReadLineAsync();
-        return Encoding.UTF8.GetBytes(response ?? "{\\"ok\\":false,\\"error\\":\\"Desktop application disconnected.\\"}");
+        return Encoding.UTF8.GetBytes(response ?? JsonSerializer.Serialize(new { ok = false, error = "Desktop application disconnected." }));
     }
 
     private static async Task<NamedPipeClientStream> ConnectToDesktopAsync()
