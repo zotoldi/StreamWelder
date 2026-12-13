@@ -16,14 +16,14 @@ Depending on how the software is used, StreamWelder and its browser integrations
 
 ## Browser integration and local communication
 
-StreamWelder 1.3.0 supports two browser-integration methods:
+StreamWelder 1.4.0 supports two browser-integration methods:
 
-- **Native Chromium Manifest V3 extension:** for Google Chrome and Opera GX. It detects supported media requests and can communicate with the desktop application through a loopback bridge at `127.0.0.1:18473`.
-- **Tampermonkey userscript:** remains available as an alternative and communicates with the desktop application through the local bridge.
+- **Native Chromium Manifest V3 extension:** for Google Chrome, Microsoft Edge and Opera GX. It detects supported media requests and communicates with the desktop application through the browser's Native Messaging API. A small local Native Messaging host forwards the message to the desktop application over a Windows named pipe restricted to the current Windows user. No media URLs are sent to the StreamWelder maintainer.
+- **Tampermonkey userscript:** remains available as an alternative and communicates with the desktop application through the legacy loopback bridge at `127.0.0.1:18473`.
 
 The extension requests browser permissions needed to inspect supported web requests and display its page-level Grabber. The browser presents the relevant permissions during installation. Detected media links and related request metadata may be passed to the local desktop application when the user chooses to hand them off.
 
-The loopback communication is between the browser and the application on the user's own computer. It is not a transfer to the StreamWelder maintainer or to a project-operated analytics service. Automatic handoff is disabled by default; users can choose how duplicate links are handled.
+The Native Messaging communication and named pipe are local to the user's computer. The legacy loopback communication used by the Tampermonkey userscript is also local. Neither method transfers media URLs to the StreamWelder maintainer or to a project-operated analytics service. Automatic handoff is disabled by default; users can choose how duplicate links are handled.
 
 ## Network connections made for downloads
 
