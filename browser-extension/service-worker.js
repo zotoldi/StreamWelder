@@ -1,6 +1,4 @@
 "use strict";
-const BRIDGE_URL="http://127.0.0.1:18473";
-const BRIDGE_KEY="56e27ddf197a950fc86787bc38b663ac76d6864f941a38cf";
 const seen=new Map();
 const pendingAutoSend=new Set();
 const tabEpoch=new Map();
@@ -16,7 +14,32 @@ async function resetTabMedia(tabId){
   await chrome.storage.local.set({detected:detected.filter(x=>x.tabId!==tabId)});
   await updateTab(tabId);
 }
-async function sendToApp(item,manual=false){const payload={...item,manual};const r=await fetch(BRIDGE_URL+(item.type==="MP4"?"/video":"/m3u8"),{method:"POST",headers:{"Content-Type":"application/json; charset=utf-8","X-StreamWelder-Key":BRIDGE_KEY},body:JSON.stringify(payload)});if(!r.ok)throw Error("Bridge returned HTTP "+r.status);}
+async function sendToApp(item,manual=false){
+  const payload={...item,manual};
+  await new Promise((resolve,reject)=>{
+    let settled=false;
+    let port;
+    const finish=(error)=>{
+      if(settled)return;
+      settled=true;
+      clearTimeout(timeout);
+      try{port?.disconnect();}catch{}
+      if(error)reject(error);else resolve();
+    };
+    const timeout=setTimeout(()=>finish(new Error("StreamWelder did not respond in time.")),20000);
+    try{port=chrome.runtime.connectNative("com.streamwelder.bridge");}
+    catch(error){finish(error);return;}
+    port.onMessage.addListener(response=>{
+      if(response?.ok)finish();
+      else finish(new Error(response?.error||"StreamWelder rejected the media link."));
+    });
+    port.onDisconnect.addListener(()=>{
+      const error=chrome.runtime.lastError;
+      finish(new Error(error?.message||"Native Messaging host disconnected."));
+    });
+    port.postMessage(payload);
+  });
+}
 async function markSent(tabId,url){const{detected=[]}=await chrome.storage.local.get({detected:[]});await chrome.storage.local.set({detected:detected.map(x=>x.tabId===tabId&&x.url===url?{...x,sent:true}:x)});await updateTab(tabId);}
 async function sendStored(url,tabId){const item=(await getItems(tabId)).find(x=>x.url===url);if(!item)throw Error("Link not found in this tab.");if(item.sent)throw Error("This link was already sent. Reload the page to enable sending it again.");await sendToApp(item,true);await markSent(tabId,url);}
 
