@@ -99,8 +99,6 @@
                                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" VerticalAlignment="Center" FontSize="11"/>
                                 </DataTemplate></GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn Header="ADDED" Width="135" DisplayMemberBinding="{Binding AddedAtText}"/>
-                            <GridViewColumn Header="TYPE" Width="65" DisplayMemberBinding="{Binding Type}"/>
                             <GridViewColumn Header="PROGRESS" Width="160"><GridViewColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="{Binding Progress, StringFormat={}{0:0}%}" Width="42" VerticalAlignment="Center" FontSize="11"/><ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="100" Width="90" Height="6" VerticalAlignment="Center" Background="#393247" Foreground="{StaticResource AccentLightBrush}" BorderThickness="0"/></StackPanel></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
                             <GridViewColumn Header="SIZE" Width="110" DisplayMemberBinding="{Binding Size}"/>
                             <GridViewColumn Header="SPEED" Width="95" DisplayMemberBinding="{Binding Speed}"/>
@@ -111,6 +109,8 @@
                                         </ToolTip>
                                     </TextBlock.ToolTip>
                                 </TextBlock></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+                            <GridViewColumn Header="TYPE" Width="65" DisplayMemberBinding="{Binding Type}"/>
+                            <GridViewColumn Header="ADDED" Width="135" DisplayMemberBinding="{Binding AddedAtText}"/>
                         </GridView></ListView.View>
                     </ListView>
                 </Border>
