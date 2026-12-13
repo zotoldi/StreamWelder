@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -14,6 +15,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<DownloadRowViewModel> _downloads = new();
     private readonly Dictionary<CoreDownloadItem, DownloadRowViewModel> _rows = new();
     private readonly DownloadService _service;
+    private readonly BrowserBridgeService _browserBridge;
     private readonly DispatcherTimer _refreshTimer;
     private readonly string _saveDirectory;
     private string? _sortColumn;
@@ -31,6 +33,17 @@ public partial class MainWindow : Window
             Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "StreamWelder");
         Directory.CreateDirectory(_saveDirectory);
         _service = new DownloadService(appDirectory, _saveDirectory, parallelLimit: 3);
+        try
+        {
+            _browserBridge = new BrowserBridgeService();
+            _browserBridge.PayloadReceived += payload => Dispatcher.BeginInvoke(() => ProcessBrowserPayload(payload));
+        }
+        catch (Exception ex)
+        {
+            _browserBridge = null!;
+            MessageBox.Show(this, $"Browser integration could not start: {ex.Message}", "StreamWelder browser bridge",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
 
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _refreshTimer.Tick += (_, _) =>
@@ -51,6 +64,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _refreshTimer.Stop();
+            _browserBridge?.Dispose();
             _service.Dispose();
         };
         UpdateQueueSummary();
@@ -137,6 +151,65 @@ public partial class MainWindow : Window
         {
             MessageBox.Show(this, ex.Message, "Could not add download",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+
+    private void ProcessBrowserPayload(string payload)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            var root = document.RootElement;
+            string Read(string name) => root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString() ?? "" : "";
+
+            var url = Read("url");
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                return;
+
+            var isVideaWebm = uri.Host.EndsWith(".videa.hu", StringComparison.OrdinalIgnoreCase) &&
+                              uri.AbsolutePath.StartsWith("/static/", StringComparison.OrdinalIgnoreCase);
+            var extension = Path.GetExtension(uri.AbsolutePath);
+            var type = isVideaWebm ? "WEBM" : extension.ToLowerInvariant() switch
+            {
+                ".mp4" => "MP4",
+                ".webm" => "WEBM",
+                ".m3u8" => "M3U8",
+                _ => Read("type")
+            };
+            if (type is not ("MP4" or "WEBM" or "M3U8")) return;
+
+            var title = Read("title");
+            var leaf = Uri.UnescapeDataString(Path.GetFileName(uri.AbsolutePath));
+            var name = Path.GetFileNameWithoutExtension(leaf);
+            if (string.IsNullOrWhiteSpace(name) || name.Equals("index", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("master", StringComparison.OrdinalIgnoreCase) || name.Equals("playlist", StringComparison.OrdinalIgnoreCase))
+                name = Path.GetFileNameWithoutExtension(title);
+            if (string.IsNullOrWhiteSpace(name)) name = $"{type.ToLowerInvariant()}_{DateTime.Now:yyyyMMdd_HHmmss_fff}";
+
+            var item = new CoreDownloadItem
+            {
+                Url = url,
+                Name = DownloadEngine.SafeName(name, "streamwelder_download"),
+                Type = type,
+                Threads = 20,
+                AddedAt = DateTime.Now,
+                Title = title,
+                Referer = Read("referer"),
+                Origin = Read("origin"),
+                UserAgent = Read("userAgent"),
+                CookieHeader = Read("cookieHeader")
+            };
+
+            _service.Enqueue(item);
+            RefreshDownloads();
+            DownloadsNav_Click(this, new RoutedEventArgs());
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Browser handoff failed", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
