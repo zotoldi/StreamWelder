@@ -14,8 +14,10 @@ public sealed class DownloadRowViewModel : INotifyPropertyChanged
     public string Type => _item.Type;
     public DateTime AddedAt => _item.AddedAt;
     public string AddedAtText => _item.AddedAt.ToString("yyyy-MM-dd HH:mm:ss");
-    public double Progress => ParseProgress(_item.ProgressText);
-    public string Size => _item.State == "Failed" ? "—" : ParseSize(_item.ProgressText);
+    public double Progress => _item.State == "Completed" ? 100 : ParseProgress(_item.ProgressText);
+    public string Size => _item.State == "Failed" ? "—"
+        : _item.State == "Completed" && _item.CompletedBytes > 0 ? FormatSize(_item.CompletedBytes)
+        : ParseSize(_item.ProgressText);
     public string Speed => _item.CurrentSpeed == "N/A" ? "—" : _item.CurrentSpeed;
     public string Status => _item.State;
     public string Details => string.IsNullOrWhiteSpace(_item.FailureDetails)
@@ -31,6 +33,12 @@ public sealed class DownloadRowViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(Speed));
         OnPropertyChanged(nameof(Status));
         OnPropertyChanged(nameof(Details));
+    }
+
+    private static string FormatSize(long bytes)
+    {
+        var mb = bytes / 1024d / 1024d;
+        return mb >= 1024 ? $"{mb / 1024d:0.00} GB" : $"{mb:0.00} MB";
     }
 
     private static double ParseProgress(string value)
