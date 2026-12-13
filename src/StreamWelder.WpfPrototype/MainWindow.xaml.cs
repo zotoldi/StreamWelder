@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,6 +16,8 @@ public partial class MainWindow : Window
     private readonly DownloadService _service;
     private readonly DispatcherTimer _refreshTimer;
     private readonly string _saveDirectory;
+    private string? _sortColumn;
+    private bool _sortAscending = true;
 
     public ObservableCollection<DownloadRowViewModel> Downloads => _downloads;
 
@@ -120,14 +123,14 @@ public partial class MainWindow : Window
             Url = url,
             Name = name,
             Type = type,
-            Threads = 20
+            Threads = 20,
+            AddedAt = DateTime.Now
         };
         try
         {
             _service.Enqueue(item);
             UrlBox.Clear();
             RefreshDownloads();
-            if (!_service.IsRunning) _service.Start();
             RefreshDownloads();
         }
         catch (Exception ex)
@@ -137,9 +140,32 @@ public partial class MainWindow : Window
         }
     }
 
-    private void StartQueue_Click(object sender, RoutedEventArgs e)
+    private void Download_Click(object sender, RoutedEventArgs e)
     {
         _service.Start();
+        RefreshDownloads();
+    }
+
+    private void DownloadsListHeader_Click(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is not GridViewColumnHeader header || header.Role == GridViewColumnHeaderRole.Padding)
+            return;
+
+        var column = header.Content?.ToString() switch
+        {
+            "FILE NAME" => nameof(DownloadRowViewModel.Name),
+            "ADDED" => nameof(DownloadRowViewModel.AddedAt),
+            "TYPE" => nameof(DownloadRowViewModel.Type),
+            "PROGRESS" => nameof(DownloadRowViewModel.Progress),
+            "SIZE" => nameof(DownloadRowViewModel.Size),
+            "SPEED" => nameof(DownloadRowViewModel.Speed),
+            "STATUS" => nameof(DownloadRowViewModel.Status),
+            _ => null
+        };
+        if (column is null) return;
+
+        if (_sortColumn == column) _sortAscending = !_sortAscending;
+        else { _sortColumn = column; _sortAscending = true; }
         RefreshDownloads();
     }
 
@@ -211,7 +237,7 @@ public partial class MainWindow : Window
 
     private void RefreshDownloads()
     {
-        var desired = _service.All.ToArray();
+        var desired = SortDownloads(_service.All).ToArray();
         var desiredSet = desired.ToHashSet();
 
         foreach (var stale in _downloads.Where(row => !desiredSet.Contains(row.Item)).ToArray())
@@ -238,6 +264,59 @@ public partial class MainWindow : Window
         }
 
         UpdateQueueSummary();
+    }
+
+
+    private IEnumerable<CoreDownloadItem> SortDownloads(IEnumerable<CoreDownloadItem> items)
+    {
+        if (_sortColumn is null) return items;
+
+        return (_sortColumn, _sortAscending) switch
+        {
+            (nameof(DownloadRowViewModel.Name), true) => items.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase),
+            (nameof(DownloadRowViewModel.Name), false) => items.OrderByDescending(x => x.Name, StringComparer.CurrentCultureIgnoreCase),
+            (nameof(DownloadRowViewModel.AddedAt), true) => items.OrderBy(x => x.AddedAt),
+            (nameof(DownloadRowViewModel.AddedAt), false) => items.OrderByDescending(x => x.AddedAt),
+            (nameof(DownloadRowViewModel.Type), true) => items.OrderBy(x => x.Type, StringComparer.CurrentCultureIgnoreCase),
+            (nameof(DownloadRowViewModel.Type), false) => items.OrderByDescending(x => x.Type, StringComparer.CurrentCultureIgnoreCase),
+            (nameof(DownloadRowViewModel.Progress), true) => items.OrderBy(x => ParseProgressValue(x.ProgressText)),
+            (nameof(DownloadRowViewModel.Progress), false) => items.OrderByDescending(x => ParseProgressValue(x.ProgressText)),
+            (nameof(DownloadRowViewModel.Size), true) => items.OrderBy(x => ParseSizeValue(x.ProgressText)),
+            (nameof(DownloadRowViewModel.Size), false) => items.OrderByDescending(x => ParseSizeValue(x.ProgressText)),
+            (nameof(DownloadRowViewModel.Speed), true) => items.OrderBy(x => ParseSpeedValue(x.CurrentSpeed)),
+            (nameof(DownloadRowViewModel.Speed), false) => items.OrderByDescending(x => ParseSpeedValue(x.CurrentSpeed)),
+            (nameof(DownloadRowViewModel.Status), true) => items.OrderBy(x => x.State, StringComparer.CurrentCultureIgnoreCase),
+            (nameof(DownloadRowViewModel.Status), false) => items.OrderByDescending(x => x.State, StringComparer.CurrentCultureIgnoreCase),
+            _ => items
+        };
+    }
+
+    private static double ParseProgressValue(string value)
+    {
+        var index = value.IndexOf('%');
+        if (index < 0) return 0;
+        var start = value.LastIndexOf('|', index);
+        return double.TryParse(value[(start < 0 ? 0 : start + 1)..index].Trim().Replace(',', '.'),
+            NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ? result : 0;
+    }
+
+    private static double ParseSizeValue(string value)
+    {
+        var parts = value.Split('|');
+        var part = parts[0].Trim();
+        if (part.Contains('%') && parts.Length > 1) part = parts[1].Trim();
+        var tokens = part.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length == 0 || !double.TryParse(tokens[0].Replace(',', '.'),
+            NumberStyles.Float, CultureInfo.InvariantCulture, out var amount)) return 0;
+        return tokens.Length > 1 && tokens[1].StartsWith("GB", StringComparison.OrdinalIgnoreCase)
+            ? amount * 1024 : amount;
+    }
+
+    private static double ParseSpeedValue(string value)
+    {
+        var token = value.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+        return double.TryParse(token?.Replace(',', '.'), NumberStyles.Float,
+            CultureInfo.InvariantCulture, out var result) ? result : 0;
     }
 
     private void UpdateQueueSummary()
