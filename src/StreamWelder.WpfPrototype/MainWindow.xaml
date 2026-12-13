@@ -66,16 +66,17 @@
                 </Border>
                 <Grid Grid.Row="2" Margin="0,0,0,12">
                     <StackPanel Orientation="Horizontal">
-                        <Button Content="Select all" Padding="11,7" Click="SelectAll_Click"/>
+                        <Button Content="Download" Padding="13,7" Background="{StaticResource AccentBrush}" BorderBrush="{StaticResource AccentBrush}" Click="Download_Click"/>
+                        <Button Content="Select all" Padding="11,7" Margin="7,0,0,0" Click="SelectAll_Click"/>
                         <Button Content="Clear selection" Padding="11,7" Margin="7,0,0,0" Click="ClearSelection_Click"/>
                         <Button Content="Move up" Padding="11,7" Margin="7,0,0,0" Click="MoveUp_Click"/>
                         <Button Content="Move down" Padding="11,7" Margin="7,0,0,0" Click="MoveDown_Click"/>
-                        <Button Content="Start queue" Padding="11,7" Margin="7,0,0,0" Background="{StaticResource AccentBrush}" BorderBrush="{StaticResource AccentBrush}" Click="StartQueue_Click"/><Button Content="Cancel selected" Padding="11,7" Margin="7,0,0,0" Click="CancelSelected_Click"/><Button Content="Remove selected" Padding="11,7" Margin="7,0,0,0" Click="RemoveSelected_Click"/>
+                        <Button Content="Cancel selected" Padding="11,7" Margin="7,0,0,0" Click="CancelSelected_Click"/><Button Content="Remove selected" Padding="11,7" Margin="7,0,0,0" Click="RemoveSelected_Click"/>
                     </StackPanel>
                     <TextBlock x:Name="SelectionSummary" Text="No tasks selected" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                 </Grid>
                 <Border Grid.Row="3" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
-                    <ListView x:Name="DownloadsList" ItemsSource="{Binding Downloads}" SelectionMode="Extended" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionChanged="DownloadsList_SelectionChanged">
+                    <ListView x:Name="DownloadsList" ItemsSource="{Binding Downloads}" SelectionMode="Extended" GridViewColumnHeader.Click="DownloadsListHeader_Click" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionChanged="DownloadsList_SelectionChanged">
                         <ListView.Resources>
                             <Style TargetType="{x:Type ListViewItem}">
                                 <Setter Property="Padding" Value="10,11"/>
@@ -93,7 +94,8 @@
                             </Style>
                         </ListView.Resources>
                         <ListView.View><GridView>
-                            <GridViewColumn Header="FILE NAME" Width="300" DisplayMemberBinding="{Binding Name}"/>
+                            <GridViewColumn Header="FILE NAME" Width="280" DisplayMemberBinding="{Binding Name}"/>
+                            <GridViewColumn Header="ADDED" Width="155" DisplayMemberBinding="{Binding AddedAtText}"/>
                             <GridViewColumn Header="TYPE" Width="85" DisplayMemberBinding="{Binding Type}"/>
                             <GridViewColumn Header="PROGRESS" Width="190"><GridViewColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="{Binding Progress, StringFormat={}{0:0}%}" Width="42" VerticalAlignment="Center" FontSize="11"/><ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="100" Width="115" Height="6" VerticalAlignment="Center" Background="#393247" Foreground="{StaticResource AccentLightBrush}" BorderThickness="0"/></StackPanel></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
                             <GridViewColumn Header="SIZE" Width="130" DisplayMemberBinding="{Binding Size}"/>
