@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace StreamWelder;
 
-internal static class DownloadEngine
+public static class DownloadEngine
 {
     private static string Tr(string english, string hungarian) => DownloadItem.UseHungarian ? hungarian : english;
 
