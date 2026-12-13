@@ -39,8 +39,7 @@ async function refresh(){
   $("enabled").checked=cfg.enabled;$("autoSend").checked=cfg.autoSend;$("floatingGrabber").checked=cfg.showFloatingGrabber;
   applyLanguage();
   const r=activeTabId===null?{items:[]}:await chrome.runtime.sendMessage({action:"getTabMedia",tabId:activeTabId});render(r?.items||[]);
-  try{const h=await fetch("http://127.0.0.1:18473/health");$("bridge").textContent=h.ok?t("bridgeOnline"):t("bridgeNotReady",{status:h.status});$("bridge").className=h.ok?"bridge online":"bridge offline";}
-  catch{$("bridge").textContent=t("appNotRunning");$("bridge").className="bridge offline";}
+  $("bridge").textContent=t("nativeMessagingInfo");$("bridge").className="bridge";
 }
 $("language").onchange=e=>chrome.storage.local.set({language:e.target.value});
 $("enabled").onchange=e=>chrome.storage.local.set({enabled:e.target.checked});

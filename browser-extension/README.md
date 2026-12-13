@@ -1,37 +1,27 @@
 # StreamWelder Browser Extension
 
-The StreamWelder Link Grabber is a Chromium Manifest V3 extension for Google Chrome and Opera GX, included with the StreamWelder 1.3.0 Windows x64 release.
+The StreamWelder Link Grabber is a Chromium Manifest V3 extension for Google Chrome, Microsoft Edge and Opera GX.
 
-## Features
+## How it works
 
-- Detects supported network requests ending in `.m3u8`, `.mp4` or `.webm`, including supported Videa video hosts.
-- Displays detected media links in the extension popup.
-- Provides a floating Grabber on supported pages.
-- Sends links to the running StreamWelder desktop application through the local bridge at `127.0.0.1:18473`.
-- Provides enable/disable and clear-list controls.
-- Supports configurable duplicate-link handling.
-- Uses the StreamWelder dark purple/pink visual identity.
+- Detects supported media URLs from browser network requests: `.m3u8`, `.mp4`, `.webm`, and supported Videa hosts.
+- Shows detected media URLs in the extension popup and floating grabber.
+- Sends selected links to the StreamWelder desktop application through Native Messaging.
+- The Native Messaging host forwards messages to the desktop application over a Windows named pipe restricted to the current Windows user.
+- The extension does not require Tampermonkey or localhost HTTP access for handoff.
 
-Automatic handoff is disabled by default. Users can choose their preferred handoff and duplicate-link behavior.
+## Development installation
 
-## Install from the release package
+1. Publish `src/StreamWelder.App/StreamWelder.App.csproj` and `src/StreamWelder.NativeHost/StreamWelder.NativeHost.csproj` into the same Windows x64 output directory.
+2. Load this directory as an unpacked extension from `chrome://extensions`.
+3. Register the Native Messaging host for the extension ID with the included `install-native-host.ps1` script.
+4. Send a detected media URL. The Native Messaging host starts the desktop application if it is not already running.
 
-1. Download and extract the latest StreamWelder Windows x64 release.
-2. Open `chrome://extensions` in Chrome or `opera://extensions` in Opera GX.
-3. Enable **Developer mode**.
-4. Choose **Load unpacked**.
-5. Select the included `browser-extension` folder.
-6. Start StreamWelder.
-7. Open a page that plays a supported video format and use the extension popup or floating Grabber to inspect detected links.
+## Store submission requirements
 
-## Permissions and local communication
+- The final extension ID assigned by the Chrome Web Store must be registered in the Native Messaging host manifest's `allowed_origins`.
+- The Windows installer must register the Native Messaging host manifest under the browser's Native Messaging registry key.
+- Broad website access is requested because the extension observes media requests across supported sites. The store listing and privacy disclosure must clearly explain this function.
+- DRM-protected media and content protected by access restrictions are not supported. Users must have the right to download media they submit.
 
-The extension requires browser permissions to inspect supported web requests and display its page-level Grabber. The browser shows the requested permissions during installation.
-
-The extension communicates with the desktop application through a loopback connection on the user's own computer at `127.0.0.1:18473`. Both must run in the same Windows user session.
-
-## Notes
-
-- The Tampermonkey userscript remains available as an alternative integration.
-- The extension is included in the StreamWelder 1.3.0 release package; it is not currently published through the Chrome Web Store or Opera add-ons store.
-- DRM-protected media and content protected by access restrictions are not supported.
+This is a development build. Publication is not complete until the store extension ID, installation flow, privacy disclosures, and browser review requirements have been verified.

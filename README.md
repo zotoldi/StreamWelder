@@ -6,7 +6,7 @@ StreamWelder is a free, open-source Windows video download manager built with .N
 
 - M3U8/HLS downloads powered by the bundled N_m3u8DL-RE engine
 - Direct MP4 and WEBM downloads
-- Native Chromium Manifest V3 extension for Google Chrome and Opera GX
+- Native Chromium Manifest V3 extension for Google Chrome, Microsoft Edge and Opera GX
 - Browser media detection for M3U8, MP4 and WEBM requests, including supported Videa media URLs
 - Extension popup and floating Grabber
 - Optional extension-to-desktop handoff; automatic handoff is disabled by default
@@ -21,7 +21,7 @@ StreamWelder is a free, open-source Windows video download manager built with .N
 ## Requirements
 
 - Windows 10 or Windows 11, 64-bit
-- Google Chrome or Opera GX for the native browser extension
+- Google Chrome, Microsoft Edge or Opera GX for the native browser extension
 - Alternatively, Tampermonkey in a supported browser for userscript integration
 
 The Windows x64 N_m3u8DL-RE engine is bundled with the release package. No separate engine download is required.
@@ -43,10 +43,11 @@ If you prefer a clean installation, extract the package to a new writable folder
 1. Download the latest Windows x64 package from [GitHub Releases](https://github.com/zotoldi/StreamWelder/releases).
 2. Extract the ZIP to a folder where your Windows user account has write permission.
 3. Run `StreamWelder.exe`.
-4. For native browser integration, open `chrome://extensions` in Chrome or `opera://extensions` in Opera GX, enable **Developer mode**, choose **Load unpacked**, and select the included `browser-extension` folder.
-5. Start StreamWelder and configure the extension's handoff options as desired.
-6. Alternatively, install `StreamWelder_Watcher.user.js` in Tampermonkey.
-7. The package includes Hungarian and English Tampermonkey installation guides.
+4. For native browser integration, open the browser's extension page (`chrome://extensions` in Chrome or `opera://extensions` in Opera GX), enable **Developer mode**, choose **Load unpacked**, and select the included `browser-extension` folder.
+5. Copy the extension ID shown by the browser, then run `install-native-host.ps1` from the extracted application folder with `-ChromeExtensionId "YOUR_EXTENSION_ID"` (add `-EdgeExtensionId` or `-OperaExtensionId` when applicable).
+6. Restart the browser. The Native Messaging host will start StreamWelder automatically when the extension sends its first link.
+7. Alternatively, install `StreamWelder_Watcher.user.js` in Tampermonkey; the userscript remains available as a fallback.
+8. The package includes Hungarian and English setup guides for both integrations.
 
 Settings are stored locally in the application folder. Extract the application to a writable location.
 
@@ -66,7 +67,7 @@ N_m3u8DL-RE is a separately developed third-party component. StreamWelder does n
 
 ## Privacy
 
-StreamWelder does not include user analytics or telemetry. Media URLs, settings, logs and download history are processed locally. Browser integrations communicate with the desktop application through a local loopback connection on the user's computer. See [PRIVACY.md](PRIVACY.md).
+StreamWelder does not include user analytics or telemetry. Media URLs, settings, logs and download history are processed locally. The Manifest V3 browser extension communicates with the desktop application through Native Messaging and a current-user-only Windows named pipe. The legacy Tampermonkey userscript continues to use the local loopback bridge. See [PRIVACY.md](PRIVACY.md).
 
 ## Code signing
 

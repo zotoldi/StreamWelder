@@ -5,10 +5,13 @@ on:
     paths:
       - "browser-extension/**"
       - "src/StreamWelder.App/**"
+      - "src/StreamWelder.NativeHost/**"
+      - "tools/install-native-host.ps1"
       - ".github/workflows/validate-browser-extension.yml"
   push:
     branches:
       - "feature/browser-extension-mv3"
+      - "feature/native-messaging-1.4"
     paths:
       - "browser-extension/**"
       - "src/StreamWelder.App/**"
@@ -34,6 +37,8 @@ jobs:
         run: |
           $manifest = Get-Content "browser-extension/manifest.json" -Raw | ConvertFrom-Json
           if ($manifest.manifest_version -ne 3) { throw "Manifest V3 is required." }
+          if (-not $manifest.permissions.Contains("nativeMessaging")) { throw "Native Messaging permission is missing." }
+          if ($manifest.host_permissions -contains "http://127.0.0.1:18473/*") { throw "The extension must not require localhost bridge access." }
           if (-not $manifest.permissions.Contains("webRequest")) { throw "webRequest permission is missing." }
           if (-not (Test-Path "browser-extension/floating-grabber.js")) { throw "Floating grabber script is missing." }
           if (-not (Test-Path "browser-extension/history-hook.js")) { throw "History hook script is missing." }
@@ -50,3 +55,6 @@ jobs:
 
       - name: Build desktop application
         run: dotnet build "src/StreamWelder.App/StreamWelder.App.csproj" -c Release
+
+      - name: Build Native Messaging host
+        run: dotnet build "src/StreamWelder.NativeHost/StreamWelder.NativeHost.csproj" -c Release

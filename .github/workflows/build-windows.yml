@@ -51,6 +51,7 @@ jobs:
         shell: pwsh
         run: |
           dotnet publish "src/StreamWelder.App/StreamWelder.App.csproj" -c Release -r win-x64 --self-contained true -o "dist/StreamWelder-Windows-x64"
+          dotnet publish "src/StreamWelder.NativeHost/StreamWelder.NativeHost.csproj" -c Release -r win-x64 --self-contained true -o "dist/StreamWelder-Windows-x64"
           dotnet publish "src/StreamWelder.Updater/StreamWelder.Updater.csproj" -c Release -r win-x64 --self-contained true -o "dist/updater"
           Copy-Item "dist/updater/StreamWelder.Updater.exe" "dist/StreamWelder-Windows-x64/StreamWelder.Updater.exe"
           $version = if ($env:GITHUB_REF -match "^refs/tags/v(.+)$") { $Matches[1] } else { "1.4.0" }
@@ -70,7 +71,8 @@ jobs:
             "StreamWelder_Watcher.user.js",
             "StreamWelder.ico",
             "StreamWelder_logo.png",
-            "N_m3u8DL-RE.exe"
+            "N_m3u8DL-RE.exe",
+            "tools/install-native-host.ps1"
           )
           foreach ($file in $support) {
             if (-not (Test-Path $file)) { throw "Required package file is missing: $file" }
@@ -79,7 +81,9 @@ jobs:
 
           $guides = @(
             "docs/TAMPERMONKEY_INSTALL_HU.html",
-            "docs/TAMPERMONKEY_INSTALL_EN.html"
+            "docs/TAMPERMONKEY_INSTALL_EN.html",
+            "docs/NATIVE_MESSAGING_INSTALL_HU.md",
+            "docs/NATIVE_MESSAGING_INSTALL_EN.md"
           )
           foreach ($guide in $guides) {
             if (-not (Test-Path $guide)) { throw "Required installation guide is missing: $guide" }
@@ -98,7 +102,7 @@ jobs:
           $archive = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $PWD $zip))
           try {
             $entries = $archive.Entries.FullName
-            foreach ($required in @("StreamWelder.exe", "StreamWelder.Updater.exe", "N_m3u8DL-RE.exe", "browser-extension/manifest.json")) {
+            foreach ($required in @("StreamWelder.exe", "StreamWelder.Updater.exe", "StreamWelder.NativeHost.exe", "install-native-host.ps1", "N_m3u8DL-RE.exe", "browser-extension/manifest.json")) {
               if ($entries -notcontains $required) {
                 throw "Release ZIP is missing required file: $required"
               }
@@ -108,11 +112,23 @@ jobs:
             $archive.Dispose()
           }
 
+          New-Item -ItemType Directory -Force -Path "dist/Chrome-Web-Store" | Out-Null
+          Copy-Item "browser-extension/*" "dist/Chrome-Web-Store" -Recurse
+          Compress-Archive -Path "dist/Chrome-Web-Store/*" -DestinationPath "dist/StreamWelder-Chrome-Web-Store.zip" -Force
+
       - name: Upload release package
         uses: actions/upload-artifact@v6
         with:
           name: StreamWelder-Windows-x64
           path: dist/StreamWelder-*-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Chrome Web Store package
+        uses: actions/upload-artifact@v6
+        with:
+          name: StreamWelder-Chrome-Web-Store
+          path: dist/StreamWelder-Chrome-Web-Store.zip
           if-no-files-found: error
           retention-days: 30
 
