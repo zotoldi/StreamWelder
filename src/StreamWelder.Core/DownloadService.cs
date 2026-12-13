@@ -270,7 +270,25 @@ public sealed class DownloadService : IDisposable
     public void Dispose()
     {
         if (_disposed) return;
-        foreach (var item in _active.ToArray()) Cancel(item);
+        _started = false;
+        foreach (var item in _active.ToArray())
+        {
+            try
+            {
+                if (item.Process is { HasExited: false } process)
+                {
+                    process.Kill(true);
+                    process.WaitForExit(3000);
+                }
+            }
+            catch { }
+            item.Process?.Dispose();
+            item.Process = null;
+            DownloadEngine.CleanupInterruptedArtifacts(item, _saveDirectory);
+            item.State = "Cancelled";
+            item.ProgressText = "Cancelled";
+        }
+        _active.Clear();
         _disposed = true;
     }
 }
