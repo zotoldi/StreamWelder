@@ -184,6 +184,7 @@ public sealed class DownloadService : IDisposable
         _active.Remove(item);
         if (exitCode == 0 && bytes > 0)
         {
+            item.CompletedBytes = bytes;
             item.State = "Completed";
             item.ProgressText = "Completed";
             if (!string.IsNullOrWhiteSpace(item.LogPath))
