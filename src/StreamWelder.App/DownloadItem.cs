@@ -8,6 +8,7 @@ public sealed class DownloadItem
     public required string Url { get; set; }
     public required string Name { get; set; }
     public required string Type { get; set; }
+    public DateTime AddedAt { get; set; } = DateTime.Now;
     public string State { get; set; } = "Queued";
     public string ProgressText { get; set; } = "Queued";
     public string Title { get; set; } = "";
