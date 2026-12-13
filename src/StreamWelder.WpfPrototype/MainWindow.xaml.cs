@@ -72,8 +72,8 @@ public partial class MainWindow : Window
         UpdateQueueSummary();
     }
 
-    private void MoveUp_Click(object sender, RoutedEventArgs e) MoveSelected(-1);
-    private void MoveDown_Click(object sender, RoutedEventArgs e) MoveSelected(1);
+    private void MoveUp_Click(object sender, RoutedEventArgs e) => MoveSelected(-1);
+    private void MoveDown_Click(object sender, RoutedEventArgs e) => MoveSelected(1);
 
     private void MoveSelected(int direction)
     {
