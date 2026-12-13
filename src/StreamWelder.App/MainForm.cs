@@ -867,7 +867,7 @@ internal sealed class MainForm : Form
                         PipeDirection.InOut,
                         1,
                         PipeTransmissionMode.Byte,
-                        PipeOptions.Asynchronous);
+                        PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                     await pipe.WaitForConnectionAsync(token);
                     using var reader = new StreamReader(pipe, Encoding.UTF8, false, 1024, true);
                     await using var writer = new StreamWriter(pipe, new UTF8Encoding(false), 1024, true) { AutoFlush = true };
