@@ -24,6 +24,7 @@ public sealed class DownloadItem
     public DateTime StartedAt { get; set; }
     public long LastBytes { get; set; }
     public long TotalBytes { get; set; }
+    public long CompletedBytes { get; set; }
     public DateTime LastSampleAt { get; set; }
     public string CurrentSpeed { get; set; } = "N/A";
     public double SmoothedSpeedMbps { get; set; }
