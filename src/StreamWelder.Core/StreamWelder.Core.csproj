@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>StreamWelder.Core</AssemblyName>
+    <RootNamespace>StreamWelder</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../StreamWelder.App/DownloadEngine.cs" Link="Downloads/DownloadEngine.cs" />
+    <Compile Include="../StreamWelder.App/DownloadItem.cs" Link="Downloads/DownloadItem.cs" />
+  </ItemGroup>
+</Project>
