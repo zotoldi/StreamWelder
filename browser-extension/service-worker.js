@@ -5,6 +5,7 @@ const seen=new Map();
 const pendingAutoSend=new Set();
 const tabEpoch=new Map();
 const navigationUrls=new Map();
+const requestHeadersByMedia=new Map();
 
 function classify(value){try{const u=new URL(value),p=u.pathname.toLowerCase();if(/\.mp4$/.test(p))return"MP4";if(/\.webm$/.test(p)||/^video\d+\.videa\.hu$/i.test(u.hostname))return"WEBM";if(/\.m3u8$/.test(p)||/m3u8/i.test(p))return"M3U8";}catch{}return null;}
 async function getItems(tabId){const{detected=[]}=await chrome.storage.local.get({detected:[]});return detected.filter(x=>x.tabId===tabId);}
@@ -16,7 +17,19 @@ async function resetTabMedia(tabId){
   await chrome.storage.local.set({detected:detected.filter(x=>x.tabId!==tabId)});
   await updateTab(tabId);
 }
-async function sendToApp(item,manual=false){const payload={...item,manual};const r=await fetch(BRIDGE_URL+(item.type==="MP4"?"/video":"/m3u8"),{method:"POST",headers:{"Content-Type":"application/json; charset=utf-8","X-StreamWelder-Key":BRIDGE_KEY},body:JSON.stringify(payload)});if(!r.ok)throw Error("Bridge returned HTTP "+r.status);}
+async function sendToApp(item,manual=false){
+  const key=item.tabId+"|"+item.url;
+  const captured=requestHeadersByMedia.get(key);
+  const fresh=captured&&Date.now()-captured.capturedAt<10*60*1000?captured:{};
+  const payload={
+    ...item,
+    referer:fresh.referer||item.referer||"",
+    origin:fresh.origin||item.origin||"",
+    userAgent:fresh.userAgent||"",
+    cookieHeader:fresh.cookieHeader||"",
+    manual
+  };
+  const r=await fetch(BRIDGE_URL+(item.type==="MP4"?"/video":"/m3u8"),{method:"POST",headers:{"Content-Type":"application/json; charset=utf-8","X-StreamWelder-Key":BRIDGE_KEY},body:JSON.stringify(payload)});if(!r.ok)throw Error("Bridge returned HTTP "+r.status);}
 async function markSent(tabId,url){const{detected=[]}=await chrome.storage.local.get({detected:[]});await chrome.storage.local.set({detected:detected.map(x=>x.tabId===tabId&&x.url===url?{...x,sent:true}:x)});await updateTab(tabId);}
 async function sendStored(url,tabId){const item=(await getItems(tabId)).find(x=>x.url===url);if(!item)throw Error("Link not found in this tab.");if(item.sent)throw Error("This link was already sent. Reload the page to enable sending it again.");await sendToApp(item,true);await markSent(tabId,url);}
 
@@ -88,6 +101,25 @@ async function detect(d){
 
 chrome.webRequest.onBeforeRequest.addListener(d=>{void detect(d);},{urls:["<all_urls>"]});
 
+// Observe the actual media request headers without modifying the browser request.
+// Cookie values stay in service-worker memory and are sent only to the local app bridge.
+chrome.webRequest.onBeforeSendHeaders.addListener(d=>{
+  if(d.tabId<0||!classify(d.url))return;
+  const values={capturedAt:Date.now(),referer:"",origin:"",userAgent:"",cookieHeader:""};
+  for(const header of d.requestHeaders||[]){
+    const name=header.name.toLowerCase(), value=typeof header.value==="string"?header.value:"";
+    if(name==="referer")values.referer=value;
+    else if(name==="origin")values.origin=value;
+    else if(name==="user-agent")values.userAgent=value;
+    else if(name==="cookie")values.cookieHeader=value;
+  }
+  requestHeadersByMedia.set(d.tabId+"|"+d.url,values);
+  if(requestHeadersByMedia.size>500){
+    const cutoff=Date.now()-10*60*1000;
+    for(const [key,value] of requestHeadersByMedia)if(value.capturedAt<cutoff)requestHeadersByMedia.delete(key);
+  }
+},{urls:["<all_urls>"]},["requestHeaders","extraHeaders"]);
+
 // A committed main-frame navigation starts a fresh page-scoped media list.
 // History API navigations cover SPA sites that change the address without
 // loading a new document. Fragment-only changes are intentionally ignored.
@@ -110,6 +142,7 @@ chrome.webNavigation.onHistoryStateUpdated.addListener(details=>{
 chrome.tabs.onUpdated.addListener((tabId,change,tab)=>{
   if(change.status==="loading"){
     for(const k of seen.keys())if(k.startsWith(tabId+"|"))seen.delete(k);
+  for(const k of requestHeadersByMedia.keys())if(k.startsWith(tabId+"|"))requestHeadersByMedia.delete(k);
     chrome.storage.local.get({detected:[]}).then(({detected})=>chrome.storage.local.set({detected:detected.map(x=>x.tabId===tabId?{...x,sent:false}:x)})).then(()=>updateTab(tabId));
   }
   if(typeof tab.url==="string"&&!navigationUrls.has(tabId))navigationUrls.set(tabId,tab.url);
@@ -117,6 +150,7 @@ chrome.tabs.onUpdated.addListener((tabId,change,tab)=>{
 chrome.tabs.onRemoved.addListener(tabId=>{
   chrome.storage.local.get({detected:[]}).then(({detected})=>chrome.storage.local.set({detected:detected.filter(x=>x.tabId!==tabId)}));
   for(const k of seen.keys())if(k.startsWith(tabId+"|"))seen.delete(k);
+  for(const k of requestHeadersByMedia.keys())if(k.startsWith(tabId+"|"))requestHeadersByMedia.delete(k);
   tabEpoch.delete(tabId);
   navigationUrls.delete(tabId);
 });
