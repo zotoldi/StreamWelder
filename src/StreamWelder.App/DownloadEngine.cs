@@ -51,7 +51,7 @@ public static class DownloadEngine
                 startInfo.ArgumentList.Add("Origin: " + item.Origin);
             }
             if (!string.IsNullOrWhiteSpace(item.CookieHeader) &&
-                !item.CookieHeader.Contains('\\r') && !item.CookieHeader.Contains('\\n'))
+                !item.CookieHeader.Contains('\r') && !item.CookieHeader.Contains('\n'))
             {
                 startInfo.ArgumentList.Add("--header");
                 startInfo.ArgumentList.Add("Cookie: " + item.CookieHeader);
