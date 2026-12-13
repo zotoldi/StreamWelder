@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
+using System.IO.Pipes;
 
 namespace StreamWelder;
 
@@ -27,6 +28,7 @@ internal sealed class MainForm : Form
     private readonly System.Windows.Forms.Timer downloadTimer = new() { Interval = 500 };
     private HttpListener? bridgeListener;
     private CancellationTokenSource? bridgeCancellation;
+    private CancellationTokenSource? nativePipeCancellation;
     private bool runStarted;
     private int failedCount;
     private const string BridgeSecret = "56e27ddf197a950fc86787bc38b663ac76d6864f941a38cf";
@@ -95,6 +97,7 @@ internal sealed class MainForm : Form
         downloadTimer.Tick += (_, _) => TickDownloads();
         downloadTimer.Start();
         StartBrowserBridge();
+        StartNativeMessagingPipe();
         status.Text = Tr($"Downloader: {(File.Exists(Path.Combine(appDir, "N_m3u8DL-RE.exe")) ? "M3U8 engine ready" : "M3U8 engine missing (MP4/WebM are ready)")}. Browser bridge: {(bridgeListener is null ? "offline" : "active")}.", $"Letöltő: {(File.Exists(Path.Combine(appDir, "N_m3u8DL-RE.exe")) ? "M3U8 motor kész" : "M3U8 motor hiányzik (MP4/WebM elérhető)")}. Böngészőkapcsolat: {(bridgeListener is null ? "nem aktív" : "aktív")}.");
     }
 
@@ -848,6 +851,72 @@ internal sealed class MainForm : Form
         }
     }
 
+
+    private void StartNativeMessagingPipe()
+    {
+        nativePipeCancellation = new CancellationTokenSource();
+        var token = nativePipeCancellation.Token;
+        _ = Task.Run(async () =>
+        {
+            while (!token.IsCancellationRequested)
+            {
+                try
+                {
+                    await using var pipe = new NamedPipeServerStream(
+                        "StreamWelder.NativeMessaging",
+                        PipeDirection.InOut,
+                        1,
+                        PipeTransmissionMode.Byte,
+                        PipeOptions.Asynchronous);
+                    await pipe.WaitForConnectionAsync(token);
+                    using var reader = new StreamReader(pipe, Encoding.UTF8, false, 1024, true);
+                    await using var writer = new StreamWriter(pipe, new UTF8Encoding(false), 1024, true) { AutoFlush = true };
+
+                    string? line;
+                    while (!token.IsCancellationRequested && (line = await reader.ReadLineAsync(token)) is not null)
+                    {
+                        try
+                        {
+                            using var document = JsonDocument.Parse(line);
+                            var root = document.RootElement;
+                            if (root.TryGetProperty("action", out var action) && action.GetString() == "ping")
+                            {
+                                await writer.WriteLineAsync("{\\"ok\\":true,\\"app\\":\\"StreamWelder\\"}");
+                                continue;
+                            }
+
+                            if (root.TryGetProperty("url", out var urlValue) &&
+                                urlValue.ValueKind == JsonValueKind.String &&
+                                Uri.TryCreate(urlValue.GetString(), UriKind.Absolute, out var mediaUri) &&
+                                (mediaUri.Scheme == Uri.UriSchemeHttp || mediaUri.Scheme == Uri.UriSchemeHttps))
+                            {
+                                bridgeItems.Enqueue(line);
+                                await writer.WriteLineAsync("{\\"ok\\":true}");
+                            }
+                            else
+                            {
+                                await writer.WriteLineAsync("{\\"ok\\":false,\\"error\\":\\"Invalid media URL.\\"}");
+                            }
+                        }
+                        catch
+                        {
+                            await writer.WriteLineAsync("{\\"ok\\":false,\\"error\\":\\"Invalid message.\\"}");
+                        }
+                    }
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    uiLogItems.Enqueue(Tr($"Native messaging pipe error: {ex.Message}", $"Native Messaging csőhiba: {ex.Message}"));
+                    await Task.Delay(1000, token).ContinueWith(_ => { }, TaskScheduler.Default);
+                }
+            }
+        }, token);
+    }
+
     private string ReadLogTail(string? path)
     {
         try { return path is not null && File.Exists(path) ? string.Join(Environment.NewLine, File.ReadLines(path).TakeLast(35)) : "No detailed log available."; }
@@ -915,6 +984,7 @@ internal sealed class MainForm : Form
         }
         downloadTimer.Stop();
         try { bridgeCancellation?.Cancel(); bridgeListener?.Stop(); bridgeListener?.Close(); } catch { }
+        try { nativePipeCancellation?.Cancel(); } catch { }
         SaveSettings();
     }
 }
