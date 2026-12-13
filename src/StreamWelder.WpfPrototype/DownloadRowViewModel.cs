@@ -1,0 +1,50 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using CoreDownloadItem = StreamWelder.DownloadItem;
+
+namespace StreamWelder.WpfPrototype;
+
+public sealed class DownloadRowViewModel : INotifyPropertyChanged
+{
+    private readonly CoreDownloadItem _item;
+    public DownloadRowViewModel(CoreDownloadItem item) => _item = item;
+
+    public CoreDownloadItem Item => _item;
+    public string Name => _item.Name;
+    public string Type => _item.Type;
+    public double Progress => ParseProgress(_item.ProgressText);
+    public string Size => ParseSize(_item.ProgressText);
+    public string Speed => _item.CurrentSpeed == "N/A" ? "—" : _item.CurrentSpeed;
+    public string Status => _item.State;
+    public string Details => _item.ProgressText;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public void Refresh()
+    {
+        OnPropertyChanged(nameof(Progress));
+        OnPropertyChanged(nameof(Size));
+        OnPropertyChanged(nameof(Speed));
+        OnPropertyChanged(nameof(Status));
+        OnPropertyChanged(nameof(Details));
+    }
+
+    private static double ParseProgress(string value)
+    {
+        var separator = value.IndexOf('%');
+        if (separator <= 0) return 0;
+        var start = value.LastIndexOf('|', separator);
+        var number = value[(start < 0 ? 0 : start + 1)..separator].Trim();
+        return double.TryParse(number.Replace(',', '.'), System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var result) ? Math.Clamp(result, 0, 100) : 0;
+    }
+
+    private static string ParseSize(string value)
+    {
+        var parts = value.Split('|');
+        return parts.Length > 1 ? parts[1].Trim() : parts[0].Trim();
+    }
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+}
