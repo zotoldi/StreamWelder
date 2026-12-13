@@ -1,7 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
 <Application x:Class="StreamWelder.WpfPrototype.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             StartupUri="MainWindow.xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Application.Resources>
         <Color x:Key="BackgroundColor">#120F1D</Color>
         <Color x:Key="PanelColor">#1E192C</Color>
