@@ -18,9 +18,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
       - name: Publish WPF prototype (Windows x64)
@@ -30,7 +30,7 @@ jobs:
         run: |
           Compress-Archive -Path "publish/StreamWelder-2.0-WPF-Preview/*" -DestinationPath "StreamWelder-2.0-WPF-Preview-Windows-x64.zip" -Force
       - name: Upload preview ZIP
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: StreamWelder-2.0-WPF-Preview-Windows-x64
           path: StreamWelder-2.0-WPF-Preview-Windows-x64.zip
