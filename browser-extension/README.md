@@ -6,7 +6,7 @@ The StreamWelder Link Grabber is a Chromium Manifest V3 extension for Google Chr
 
 - Detects supported media URLs from browser network requests: `.m3u8`, `.mp4`, `.webm`, and supported Videa hosts.
 - Shows detected media URLs in the extension popup and floating grabber.
-- Sends selected links to the StreamWelder desktop application through Chrome Native Messaging.
+- Sends selected links to the StreamWelder desktop application through Native Messaging.
 - The Native Messaging host forwards messages to the desktop application over a Windows named pipe restricted to the current Windows user.
 - The extension does not require Tampermonkey or localhost HTTP access for handoff.
 
@@ -15,7 +15,7 @@ The StreamWelder Link Grabber is a Chromium Manifest V3 extension for Google Chr
 1. Publish `src/StreamWelder.App/StreamWelder.App.csproj` and `src/StreamWelder.NativeHost/StreamWelder.NativeHost.csproj` into the same Windows x64 output directory.
 2. Load this directory as an unpacked extension from `chrome://extensions`.
 3. Register the Native Messaging host for the extension ID with the included `install-native-host.ps1` script.
-4. Start StreamWelder or send a detected media URL. The host can start the desktop application if it is not already running.
+4. Send a detected media URL. The Native Messaging host starts the desktop application if it is not already running.
 
 ## Store submission requirements
 
