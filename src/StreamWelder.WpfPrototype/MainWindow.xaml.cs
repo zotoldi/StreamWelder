@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private readonly string _settingsPath;
     private bool _autoStartBrowserDownloads = true;
     private bool _autoStartManualDownloads;
+    private bool _initializingSettings = true;
     private string? _sortColumn;
     private bool _sortAscending = true;
 
@@ -39,6 +40,7 @@ public partial class MainWindow : Window
         LoadSettings();
         AutoStartBrowserCheck.IsChecked = _autoStartBrowserDownloads;
         AutoStartManualCheck.IsChecked = _autoStartManualDownloads;
+        _initializingSettings = false;
         _service = new DownloadService(appDirectory, _saveDirectory, parallelLimit: 3);
         try
         {
@@ -158,12 +160,14 @@ public partial class MainWindow : Window
 
     private void AutoStartBrowser_Checked(object sender, RoutedEventArgs e)
     {
+        if (_initializingSettings) return;
         _autoStartBrowserDownloads = AutoStartBrowserCheck.IsChecked == true;
         SaveSettings();
     }
 
     private void AutoStartManual_Checked(object sender, RoutedEventArgs e)
     {
+        if (_initializingSettings) return;
         _autoStartManualDownloads = AutoStartManualCheck.IsChecked == true;
         SaveSettings();
     }
