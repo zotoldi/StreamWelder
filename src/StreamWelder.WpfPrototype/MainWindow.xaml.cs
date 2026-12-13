@@ -36,7 +36,7 @@ public partial class MainWindow : Window
         try
         {
             _browserBridge = new BrowserBridgeService();
-            _browserBridge.PayloadReceived += payload => Dispatcher.BeginInvoke(() => ProcessBrowserPayload(payload));
+            _browserBridge.PayloadReceived += payload => Dispatcher.BeginInvoke(new Action(() => ProcessBrowserPayload(payload)));
         }
         catch (Exception ex)
         {
