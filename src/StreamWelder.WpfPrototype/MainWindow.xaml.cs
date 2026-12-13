@@ -30,8 +30,6 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = this;
-        AutoStartBrowserCheck.IsChecked = _autoStartBrowserDownloads;
-        AutoStartManualCheck.IsChecked = _autoStartManualDownloads;
 
         var appDirectory = AppContext.BaseDirectory;
         _saveDirectory = Path.Combine(
@@ -39,6 +37,8 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(_saveDirectory);
         _settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "StreamWelder", "settings.json");
         LoadSettings();
+        AutoStartBrowserCheck.IsChecked = _autoStartBrowserDownloads;
+        AutoStartManualCheck.IsChecked = _autoStartManualDownloads;
         _service = new DownloadService(appDirectory, _saveDirectory, parallelLimit: 3);
         try
         {
