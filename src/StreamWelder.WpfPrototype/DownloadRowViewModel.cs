@@ -12,11 +12,15 @@ public sealed class DownloadRowViewModel : INotifyPropertyChanged
     public CoreDownloadItem Item => _item;
     public string Name => _item.Name;
     public string Type => _item.Type;
+    public DateTime AddedAt => _item.AddedAt;
+    public string AddedAtText => _item.AddedAt.ToString("yyyy-MM-dd HH:mm:ss");
     public double Progress => ParseProgress(_item.ProgressText);
     public string Size => ParseSize(_item.ProgressText);
     public string Speed => _item.CurrentSpeed == "N/A" ? "—" : _item.CurrentSpeed;
     public string Status => _item.State;
-    public string Details => _item.ProgressText;
+    public string Details => string.IsNullOrWhiteSpace(_item.FailureDetails)
+        ? _item.ProgressText
+        : _item.FailureDetails;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
