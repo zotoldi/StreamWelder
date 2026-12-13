@@ -109,6 +109,8 @@ public static class DownloadEngine
                     request.Headers.TryAddWithoutValidation("Origin", item.Origin);
                 else if (item.Type == "WEBM" && item.Referer.Contains("videa.hu", StringComparison.OrdinalIgnoreCase))
                     request.Headers.TryAddWithoutValidation("Origin", "https://videa.hu");
+                if (!string.IsNullOrWhiteSpace(item.CookieHeader))
+                    request.Headers.TryAddWithoutValidation("Cookie", item.CookieHeader);
                 return request;
             }
 
