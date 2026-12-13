@@ -1002,7 +1002,7 @@ internal sealed class MainForm : Form
                             var root = document.RootElement;
                             if (root.TryGetProperty("action", out var action) && action.GetString() == "ping")
                             {
-                                await writer.WriteLineAsync("{\\"ok\\":true,\\"app\\":\\"StreamWelder\\"}");
+                                await writer.WriteLineAsync(JsonSerializer.Serialize(new { ok = true, app = "StreamWelder" }));
                                 continue;
                             }
 
@@ -1012,16 +1012,16 @@ internal sealed class MainForm : Form
                                 (mediaUri.Scheme == Uri.UriSchemeHttp || mediaUri.Scheme == Uri.UriSchemeHttps))
                             {
                                 bridgeItems.Enqueue(line);
-                                await writer.WriteLineAsync("{\\"ok\\":true}");
+                                await writer.WriteLineAsync(JsonSerializer.Serialize(new { ok = true }));
                             }
                             else
                             {
-                                await writer.WriteLineAsync("{\\"ok\\":false,\\"error\\":\\"Invalid media URL.\\"}");
+                                await writer.WriteLineAsync(JsonSerializer.Serialize(new { ok = false, error = "Invalid media URL." }));
                             }
                         }
                         catch
                         {
-                            await writer.WriteLineAsync("{\\"ok\\":false,\\"error\\":\\"Invalid message.\\"}");
+                            await writer.WriteLineAsync(JsonSerializer.Serialize(new { ok = false, error = "Invalid message." }));
                         }
                     }
                 }
