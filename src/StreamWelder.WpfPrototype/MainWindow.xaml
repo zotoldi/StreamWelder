@@ -21,7 +21,7 @@
                     <TextBlock Text="INTEGRATIONS" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="SemiBold" Margin="12,25,0,9"/>
                     <Button Style="{StaticResource NavButton}" Content="◎    Browser" IsEnabled="False"/>
                     <TextBlock Text="PREFERENCES" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="SemiBold" Margin="12,25,0,9"/>
-                    <Button Style="{StaticResource NavButton}" Content="⚙    Settings" IsEnabled="False"/>
+                    <Button x:Name="SettingsNav" Style="{StaticResource NavButton}" Content="⚙    Settings" Click="SettingsNav_Click"/>
                 </StackPanel>
                 <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="9" Padding="12">
                     <StackPanel>
@@ -49,6 +49,24 @@
                 <Border Grid.Row="3" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="10" Padding="22">
                     <StackPanel><TextBlock Text="Welcome to StreamWelder 2.0" FontSize="18" FontWeight="SemiBold"/><TextBlock Text="The new WPF interface is being built in stages. Open Downloads to try the queue controls and multi-selection." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/></StackPanel>
                 </Border>
+            </Grid>
+
+
+            <Grid x:Name="SettingsPage" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Settings" FontSize="25" FontWeight="SemiBold"/>
+                    <TextBlock Text="Choose how StreamWelder handles newly detected and manually added downloads." Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,5,0,22"/>
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="10" Padding="20" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="AUTOMATIC DOWNLOADS" FontSize="10" Foreground="{StaticResource MutedBrush}" FontWeight="SemiBold" Margin="0,0,0,15"/>
+                            <CheckBox x:Name="AutoStartBrowserCheck" Content="Automatically start browser downloads" IsChecked="True" Checked="AutoStartBrowser_Checked" Unchecked="AutoStartBrowser_Checked" Foreground="{StaticResource TextBrush}" FontSize="13" Margin="0,0,0,10"/>
+                            <TextBlock Text="Start downloading immediately when a video is sent from the browser extension." Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="24,0,0,18" TextWrapping="Wrap"/>
+                            <CheckBox x:Name="AutoStartManualCheck" Content="Automatically start manually added URLs" IsChecked="False" Checked="AutoStartManual_Checked" Unchecked="AutoStartManual_Checked" Foreground="{StaticResource TextBrush}" FontSize="13"/>
+                            <TextBlock Text="Start downloading immediately after you add a URL on the Downloads page." Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="24,8,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="Settings are saved automatically on this computer." Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="2,2,0,0"/>
+                </StackPanel>
             </Grid>
 
             <Grid x:Name="DownloadsPage" Visibility="Collapsed">
