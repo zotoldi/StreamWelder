@@ -7,134 +7,102 @@
         Background="{StaticResource BackgroundBrush}"
         Foreground="{StaticResource TextBrush}">
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="238" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-
-        <!-- Sidebar -->
+        <Grid.ColumnDefinitions><ColumnDefinition Width="238"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
         <Border Grid.Column="0" Background="#171322" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,1,0">
             <DockPanel Margin="16,22,16,18">
                 <StackPanel DockPanel.Dock="Top">
                     <StackPanel Orientation="Horizontal" Margin="8,0,0,30">
-                        <Image Source="Assets/StreamWelder_logo.png" Width="38" Height="38" Stretch="Uniform" />
+                        <Image Source="Assets/StreamWelder_logo.png" Width="38" Height="38" Stretch="Uniform"/>
                         <StackPanel Margin="11,1,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="StreamWelder" FontSize="17" FontWeight="SemiBold" />
-                            <TextBlock Text="DOWNLOAD MANAGER" FontSize="9" Foreground="{StaticResource MutedBrush}" />
+                            <TextBlock Text="StreamWelder" FontSize="17" FontWeight="SemiBold"/>
+                            <TextBlock Text="DOWNLOAD MANAGER" FontSize="9" Foreground="{StaticResource MutedBrush}"/>
                         </StackPanel>
                     </StackPanel>
-                    <TextBlock Text="WORKSPACE" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="SemiBold" Margin="12,0,0,9" />
-                    <Button Style="{StaticResource NavButton}" Background="#302143" BorderThickness="0" Foreground="{StaticResource AccentLightBrush}" Content="▦    Overview" />
-                    <Button Style="{StaticResource NavButton}" Content="⇩    Downloads" />
-                    <Button Style="{StaticResource NavButton}" Content="◷    History" />
-                    <TextBlock Text="INTEGRATIONS" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="SemiBold" Margin="12,25,0,9" />
-                    <Button Style="{StaticResource NavButton}" Content="◎    Browser" />
-                    <TextBlock Text="PREFERENCES" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="SemiBold" Margin="12,25,0,9" />
-                    <Button Style="{StaticResource NavButton}" Content="⚙    Settings" />
+                    <TextBlock Text="WORKSPACE" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="SemiBold" Margin="12,0,0,9"/>
+                    <Button x:Name="OverviewNav" Style="{StaticResource NavButton}" Background="#302143" Foreground="{StaticResource AccentLightBrush}" Content="▦    Overview" Click="OverviewNav_Click"/>
+                    <Button x:Name="DownloadsNav" Style="{StaticResource NavButton}" Content="⇩    Downloads" Click="DownloadsNav_Click"/>
+                    <Button Style="{StaticResource NavButton}" Content="◷    History" IsEnabled="False"/>
+                    <TextBlock Text="INTEGRATIONS" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="SemiBold" Margin="12,25,0,9"/>
+                    <Button Style="{StaticResource NavButton}" Content="◎    Browser" IsEnabled="False"/>
+                    <TextBlock Text="PREFERENCES" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="SemiBold" Margin="12,25,0,9"/>
+                    <Button Style="{StaticResource NavButton}" Content="⚙    Settings" IsEnabled="False"/>
                 </StackPanel>
                 <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="9" Padding="12">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="7" Height="7" Fill="#54D69A" Margin="0,0,8,0" />
-                            <TextBlock Text="Desktop service ready" FontSize="11" />
-                        </StackPanel>
-                        <TextBlock Text="Version 2.0 Preview" Foreground="{StaticResource MutedBrush}" FontSize="10" Margin="15,7,0,0" />
+                        <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="#54D69A" Margin="0,0,8,0"/><TextBlock Text="Prototype mode" FontSize="11"/></StackPanel>
+                        <TextBlock Text="Version 2.0 Preview" Foreground="{StaticResource MutedBrush}" FontSize="10" Margin="15,7,0,0"/>
                     </StackPanel>
                 </Border>
             </DockPanel>
         </Border>
 
-        <!-- Main content -->
         <Grid Grid.Column="1" Margin="30,25,30,26">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-            <Grid Grid.Row="0" Margin="0,0,0,25">
-                <StackPanel>
-                    <TextBlock Text="Overview" FontSize="25" FontWeight="SemiBold" />
-                    <TextBlock Text="Your downloads at a glance." Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,5,0,0" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="7" Padding="11,8" Margin="0,0,12,0">
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="7" Height="7" Fill="#54D69A" Margin="0,0,8,0" />
-                            <TextBlock Text="Chrome connected" FontSize="11" />
-                        </StackPanel>
-                    </Border>
-                    <Button Background="{StaticResource AccentBrush}" BorderBrush="{StaticResource AccentBrush}" Padding="16,10" Content="+  New download" />
-                </StackPanel>
-            </Grid>
-
-            <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,22">
-                <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="9" Padding="17" Margin="0,0,12,0">
-                    <StackPanel><TextBlock Text="ACTIVE DOWNLOADS" FontSize="10" Foreground="{StaticResource MutedBrush}" FontWeight="SemiBold" /><TextBlock Text="3" FontSize="27" FontWeight="SemiBold" Margin="0,7,0,0" /><TextBlock Text="Currently running" FontSize="10" Foreground="{StaticResource MutedBrush}" /></StackPanel>
-                </Border>
-                <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="9" Padding="17" Margin="0,0,12,0">
-                    <StackPanel><TextBlock Text="COMPLETED" FontSize="10" Foreground="{StaticResource MutedBrush}" FontWeight="SemiBold" /><TextBlock Text="128" FontSize="27" FontWeight="SemiBold" Margin="0,7,0,0" /><TextBlock Text="All time" FontSize="10" Foreground="{StaticResource MutedBrush}" /></StackPanel>
-                </Border>
-                <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="9" Padding="17" Margin="0,0,12,0">
-                    <StackPanel><TextBlock Text="DOWNLOADED" FontSize="10" Foreground="{StaticResource MutedBrush}" FontWeight="SemiBold" /><TextBlock Text="24.8 GB" FontSize="27" FontWeight="SemiBold" Margin="0,7,0,0" /><TextBlock Text="Total data" FontSize="10" Foreground="{StaticResource MutedBrush}" /></StackPanel>
-                </Border>
-                <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="9" Padding="17">
-                    <StackPanel><TextBlock Text="TOTAL SPEED" FontSize="10" Foreground="{StaticResource MutedBrush}" FontWeight="SemiBold" /><TextBlock Text="8.42 MB/s" FontSize="27" FontWeight="SemiBold" Margin="0,7,0,0" /><TextBlock Text="Across active tasks" FontSize="10" Foreground="{StaticResource MutedBrush}" /></StackPanel>
-                </Border>
-            </UniformGrid>
-
-            <Grid Grid.Row="2" Margin="0,0,0,20">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel><TextBlock Text="Active downloads" FontSize="17" FontWeight="SemiBold" /><TextBlock Text="Monitor and manage your current tasks." FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" /></StackPanel>
-                <Button Grid.Column="1" Content="View all downloads  →" Padding="12,7" />
-            </Grid>
-
-            <Border Grid.Row="3" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="10" Padding="0" ClipToBounds="True">
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="44" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                    <Border Background="#241F32" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,0,1">
-                        <Grid Margin="18,0">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="2.4*" /><ColumnDefinition Width="1.4*" /><ColumnDefinition Width="1.1*" /><ColumnDefinition Width="1.1*" /><ColumnDefinition Width="1*" /><ColumnDefinition Width="72" /></Grid.ColumnDefinitions>
-                            <TextBlock Text="FILE NAME" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="PROGRESS" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="SIZE" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="SPEED" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="4" Text="STATUS" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        </Grid>
-                    </Border>
-                    <StackPanel Grid.Row="1">
-                        <Grid Margin="18,17">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="2.4*" /><ColumnDefinition Width="1.4*" /><ColumnDefinition Width="1.1*" /><ColumnDefinition Width="1.1*" /><ColumnDefinition Width="1*" /><ColumnDefinition Width="72" /></Grid.ColumnDefinitions>
-                            <StackPanel><TextBlock Text="sample_episode_01.mkv" FontSize="12" FontWeight="Medium" /><TextBlock Text="M3U8  ·  Added 2 min ago" Foreground="{StaticResource MutedBrush}" FontSize="10" Margin="0,4,0,0" /></StackPanel>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="68%" FontSize="11" /><ProgressBar Value="68" Maximum="100" Height="5" Margin="0,7,20,0" Background="#393247" Foreground="{StaticResource AccentLightBrush}" BorderThickness="0" /></StackPanel>
-                            <TextBlock Grid.Column="2" Text="1.42 / 2.08 GB" FontSize="10" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="5.26 MB/s" FontSize="11" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="4" Text="Downloading" FontSize="10" Foreground="#7FE0B2" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="5" Text="•••" FontSize="16" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Grid>
-                        <Border Height="1" Background="{StaticResource BorderBrushSoft}" />
-                        <Grid Margin="18,17">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="2.4*" /><ColumnDefinition Width="1.4*" /><ColumnDefinition Width="1.1*" /><ColumnDefinition Width="1.1*" /><ColumnDefinition Width="1*" /><ColumnDefinition Width="72" /></Grid.ColumnDefinitions>
-                            <StackPanel><TextBlock Text="documentary_part_02.mp4" FontSize="12" FontWeight="Medium" /><TextBlock Text="MP4  ·  Added 5 min ago" Foreground="{StaticResource MutedBrush}" FontSize="10" Margin="0,4,0,0" /></StackPanel>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="34%" FontSize="11" /><ProgressBar Value="34" Maximum="100" Height="5" Margin="0,7,20,0" Background="#393247" Foreground="{StaticResource AccentLightBrush}" BorderThickness="0" /></StackPanel>
-                            <TextBlock Grid.Column="2" Text="740 / 2.18 GB" FontSize="10" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="3.16 MB/s" FontSize="11" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="4" Text="Downloading" FontSize="10" Foreground="#7FE0B2" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="5" Text="•••" FontSize="16" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Grid>
-                        <Border Height="1" Background="{StaticResource BorderBrushSoft}" />
-                        <Grid Margin="18,17">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="2.4*" /><ColumnDefinition Width="1.4*" /><ColumnDefinition Width="1.1*" /><ColumnDefinition Width="1.1*" /><ColumnDefinition Width="1*" /><ColumnDefinition Width="72" /></Grid.ColumnDefinitions>
-                            <StackPanel><TextBlock Text="clip_export_1080p.webm" FontSize="12" FontWeight="Medium" /><TextBlock Text="WEBM  ·  Added 8 min ago" Foreground="{StaticResource MutedBrush}" FontSize="10" Margin="0,4,0,0" /></StackPanel>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="12%" FontSize="11" /><ProgressBar Value="12" Maximum="100" Height="5" Margin="0,7,20,0" Background="#393247" Foreground="{StaticResource AccentLightBrush}" BorderThickness="0" /></StackPanel>
-                            <TextBlock Grid.Column="2" Text="186 / 1.55 GB" FontSize="10" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="—" FontSize="11" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="4" Text="Queued" FontSize="10" Foreground="#D8B978" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="5" Text="•••" FontSize="16" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Grid>
-                    </StackPanel>
+            <Grid x:Name="OverviewPage">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,25">
+                    <StackPanel><TextBlock Text="Overview" FontSize="25" FontWeight="SemiBold"/><TextBlock Text="Your downloads at a glance." Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,5,0,0"/></StackPanel>
+                    <Button HorizontalAlignment="Right" VerticalAlignment="Center" Background="{StaticResource AccentBrush}" BorderBrush="{StaticResource AccentBrush}" Content="+  New download" Padding="16,10" Click="DownloadsNav_Click"/>
                 </Grid>
-            </Border>
+                <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,22">
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="9" Padding="17" Margin="0,0,12,0"><StackPanel><TextBlock Text="ACTIVE DOWNLOADS" FontSize="10" Foreground="{StaticResource MutedBrush}" FontWeight="SemiBold"/><TextBlock Text="3" FontSize="27" FontWeight="SemiBold" Margin="0,7,0,0"/><TextBlock Text="Currently running" FontSize="10" Foreground="{StaticResource MutedBrush}"/></StackPanel></Border>
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="9" Padding="17" Margin="0,0,12,0"><StackPanel><TextBlock Text="COMPLETED" FontSize="10" Foreground="{StaticResource MutedBrush}" FontWeight="SemiBold"/><TextBlock Text="128" FontSize="27" FontWeight="SemiBold" Margin="0,7,0,0"/><TextBlock Text="All time" FontSize="10" Foreground="{StaticResource MutedBrush}"/></StackPanel></Border>
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="9" Padding="17" Margin="0,0,12,0"><StackPanel><TextBlock Text="DOWNLOADED" FontSize="10" Foreground="{StaticResource MutedBrush}" FontWeight="SemiBold"/><TextBlock Text="24.8 GB" FontSize="27" FontWeight="SemiBold" Margin="0,7,0,0"/><TextBlock Text="Total data" FontSize="10" Foreground="{StaticResource MutedBrush}"/></StackPanel></Border>
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="9" Padding="17"><StackPanel><TextBlock Text="TOTAL SPEED" FontSize="10" Foreground="{StaticResource MutedBrush}" FontWeight="SemiBold"/><TextBlock Text="8.42 MB/s" FontSize="27" FontWeight="SemiBold" Margin="0,7,0,0"/><TextBlock Text="Across active tasks" FontSize="10" Foreground="{StaticResource MutedBrush}"/></StackPanel></Border>
+                </UniformGrid>
+                <Grid Grid.Row="2" Margin="0,0,0,20"><StackPanel><TextBlock Text="Active downloads" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Monitor and manage your current tasks." FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/></StackPanel><Button Grid.Column="1" HorizontalAlignment="Right" Content="View all downloads  →" Padding="12,7" Click="DownloadsNav_Click"/></Grid>
+                <Border Grid.Row="3" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="10" Padding="22">
+                    <StackPanel><TextBlock Text="Welcome to StreamWelder 2.0" FontSize="18" FontWeight="SemiBold"/><TextBlock Text="The new WPF interface is being built in stages. Open Downloads to try the queue controls and multi-selection." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/></StackPanel>
+                </Border>
+            </Grid>
+
+            <Grid x:Name="DownloadsPage" Visibility="Collapsed">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,22">
+                    <StackPanel><TextBlock Text="Downloads" FontSize="25" FontWeight="SemiBold"/><TextBlock Text="Manage your queue, select multiple tasks and organize downloads." Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,5,0,0"/></StackPanel>
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="7" Padding="10,7"><TextBlock x:Name="QueueSummary" Text="3 tasks  ·  2 active" FontSize="11"/></Border>
+                </Grid>
+                <Border Grid.Row="1" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="9" Padding="13" Margin="0,0,0,14">
+                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBox x:Name="UrlBox" Height="38" Padding="11,8" VerticalContentAlignment="Center" Background="#151120" Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource BorderBrushSoft}" CaretBrush="{StaticResource AccentLightBrush}" FontSize="12" ToolTip="Paste a media URL here" />
+                        <Button Grid.Column="1" Content="Paste" Margin="9,0,0,0" Padding="15,8" Click="PasteUrl_Click"/>
+                        <Button Grid.Column="2" Content="+  Add URL" Margin="9,0,0,0" Padding="16,8" Background="{StaticResource AccentBrush}" BorderBrush="{StaticResource AccentBrush}" Click="AddUrl_Click"/>
+                    </Grid>
+                </Border>
+                <Grid Grid.Row="2" Margin="0,0,0,12">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Select all" Padding="11,7" Click="SelectAll_Click"/>
+                        <Button Content="Clear selection" Padding="11,7" Margin="7,0,0,0" Click="ClearSelection_Click"/>
+                        <Button Content="Move up" Padding="11,7" Margin="7,0,0,0" Click="MoveUp_Click"/>
+                        <Button Content="Move down" Padding="11,7" Margin="7,0,0,0" Click="MoveDown_Click"/>
+                        <Button Content="Remove selected" Padding="11,7" Margin="7,0,0,0" Click="RemoveSelected_Click"/>
+                    </StackPanel>
+                    <TextBlock x:Name="SelectionSummary" Text="No tasks selected" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                </Grid>
+                <Border Grid.Row="3" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+                    <ListView x:Name="DownloadsList" ItemsSource="{Binding Downloads}" SelectionMode="Extended" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionChanged="DownloadsList_SelectionChanged">
+                        <ListView.Resources>
+                            <Style TargetType="{x:Type ListViewItem}">
+                                <Setter Property="Padding" Value="10,11"/>
+                                <Setter Property="Margin" Value="0"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}"/>
+                                <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type ListViewItem}"><Border x:Name="ItemBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}"><GridViewRowPresenter Content="{TemplateBinding Content}" Columns="{Binding View.Columns, RelativeSource={RelativeSource AncestorType=ListView}}"/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="#38264F"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="#292239"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+                            </Style>
+                        </ListView.Resources>
+                        <ListView.View><GridView>
+                            <GridViewColumn Header="FILE NAME" Width="300" DisplayMemberBinding="{Binding Name}"/>
+                            <GridViewColumn Header="TYPE" Width="85" DisplayMemberBinding="{Binding Type}"/>
+                            <GridViewColumn Header="PROGRESS" Width="190"><GridViewColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="{Binding Progress, StringFormat={}{0:0}%}" Width="42" VerticalAlignment="Center" FontSize="11"/><ProgressBar Value="{Binding Progress}" Maximum="100" Width="115" Height="6" VerticalAlignment="Center" Background="#393247" Foreground="{StaticResource AccentLightBrush}" BorderThickness="0"/></StackPanel></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+                            <GridViewColumn Header="SIZE" Width="130" DisplayMemberBinding="{Binding Size}"/>
+                            <GridViewColumn Header="SPEED" Width="105" DisplayMemberBinding="{Binding Speed}"/>
+                            <GridViewColumn Header="STATUS" Width="120"><GridViewColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Status}" VerticalAlignment="Center" FontSize="11"/></DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+                        </GridView></ListView.View>
+                    </ListView>
+                </Border>
+                <Grid Grid.Row="4" Margin="2,12,2,0"><TextBlock Text="Tip: use Ctrl-click or Shift-click to select multiple tasks." Foreground="{StaticResource MutedBrush}" FontSize="11"/><TextBlock Text="Prototype data only — downloads are not connected yet." Foreground="{StaticResource MutedBrush}" FontSize="11" HorizontalAlignment="Right"/></Grid>
+            </Grid>
         </Grid>
     </Grid>
 </Window>
