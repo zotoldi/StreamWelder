@@ -11,7 +11,7 @@ const strings = {
     noLinks:"No media links detected on this tab.", listCleared:"List cleared", couldNotClear:"Could not clear list"
   },
   hu: {
-    detected:"Felismerett média", tabOnly:"Csak ezen a lapon található média-linkek", floating:"Lebegő Grabber", floatingDesc:"Lebegő gomb megjelenítése a weboldalakon",
+    detected:"Média felismerés", tabOnly:"Csak ezen a lapon található média-linkek", floating:"Lebegő Grabber", floatingDesc:"Lebegő gomb megjelenítése a weboldalakon",
     automatic:"Automatikus átadás", autoOn:"Az automatikus átadás engedélyezve", autoOff:"Kézi átadás: használd a Küldés gombot", language:"Nyelv",
     bridgeChecking:"StreamWelder ellenőrzése…", bridgeOnline:"StreamWelder-kapcsolat aktív", bridgeNotReady:"A Bridge nem érhető el (HTTP {status})", appNotRunning:"A StreamWelder nem fut",
     empty:"Még nincs felismert média-link.", clearTab:"A lap listájának törlése", sent:"Elküldve", send:"Küldés", copyName:"Név másolása", copyUrl:"URL másolása",

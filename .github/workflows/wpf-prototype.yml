@@ -1,0 +1,76 @@
+name: WPF 2.0 Prototype
+
+on:
+  push:
+    branches:
+      - feature/2.0-wpf-prototype
+    paths:
+      - 'src/StreamWelder.WpfPrototype/**'
+      - '.github/workflows/wpf-prototype.yml'
+  pull_request:
+    paths:
+      - 'src/StreamWelder.WpfPrototype/**'
+      - '.github/workflows/wpf-prototype.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Download official N_m3u8DL-RE engine
+        shell: pwsh
+        run: |
+          $version = "v0.6.0-beta"
+          $asset = "N_m3u8DL-RE_v0.6.0-beta_win-x64_20260629.zip"
+          $url = "https://github.com/nilaoda/N_m3u8DL-RE/releases/download/$version/$asset"
+          $archive = Join-Path $env:RUNNER_TEMP $asset
+          Invoke-WebRequest -Uri $url -OutFile $archive
+
+          $expectedSha256 = "3825fd42ee502f98a9378f6fdddb2f7822709f521806214f466db6935c950f1a"
+          $actualSha256 = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualSha256 -ne $expectedSha256) {
+            throw "N_m3u8DL-RE archive SHA-256 mismatch: $actualSha256"
+          }
+
+          $extract = Join-Path $env:RUNNER_TEMP "N_m3u8DL-RE"
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $engine = Get-ChildItem -Path $extract -Filter "N_m3u8DL-RE.exe" -File -Recurse | Select-Object -First 1
+          if (-not $engine) {
+            throw "N_m3u8DL-RE.exe was not found in the official Windows x64 archive."
+          }
+          Copy-Item $engine.FullName "src/StreamWelder.WpfPrototype/N_m3u8DL-RE.exe"
+
+          $licenseUrl = "https://raw.githubusercontent.com/nilaoda/N_m3u8DL-RE/$version/LICENSE"
+          Invoke-WebRequest -Uri $licenseUrl -OutFile "src/StreamWelder.WpfPrototype/N_m3u8DL-RE-LICENSE.txt"
+
+      - name: Publish WPF prototype (Windows x64)
+        run: dotnet publish src/StreamWelder.WpfPrototype/StreamWelder.WpfPrototype.csproj --configuration Release --runtime win-x64 --self-contained true --output publish/StreamWelder-2.0-WPF-Preview
+      - name: Include downloader and license in publish folder
+        shell: pwsh
+        run: |
+          Copy-Item "src/StreamWelder.WpfPrototype/N_m3u8DL-RE.exe" "publish/StreamWelder-2.0-WPF-Preview/N_m3u8DL-RE.exe"
+          Copy-Item "src/StreamWelder.WpfPrototype/N_m3u8DL-RE-LICENSE.txt" "publish/StreamWelder-2.0-WPF-Preview/N_m3u8DL-RE-LICENSE.txt"
+
+      - name: Package preview
+        shell: pwsh
+        run: |
+          $required = @("StreamWelder.WpfPrototype.exe", "N_m3u8DL-RE.exe", "N_m3u8DL-RE-LICENSE.txt")
+          foreach ($file in $required) {
+            if (-not (Test-Path "publish/StreamWelder-2.0-WPF-Preview/$file")) {
+              throw "Preview package is missing required file: $file"
+            }
+          }
+          Compress-Archive -Path "publish/StreamWelder-2.0-WPF-Preview/*" -DestinationPath "StreamWelder-2.0-WPF-Preview-Windows-x64.zip" -Force
+      - name: Upload preview ZIP
+        uses: actions/upload-artifact@v6
+        with:
+          name: StreamWelder-2.0-WPF-Preview-Windows-x64
+          path: StreamWelder-2.0-WPF-Preview-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14

@@ -2,18 +2,20 @@ using System.Diagnostics;
 
 namespace StreamWelder;
 
-internal sealed class DownloadItem
+public sealed class DownloadItem
 {
     public static bool UseHungarian { get; set; }
     public required string Url { get; set; }
     public required string Name { get; set; }
     public required string Type { get; set; }
+    public DateTime AddedAt { get; set; } = DateTime.Now;
     public string State { get; set; } = "Queued";
     public string ProgressText { get; set; } = "Queued";
     public string Title { get; set; } = "";
     public string Referer { get; set; } = "";
     public string Origin { get; set; } = "";
     public string UserAgent { get; set; } = "";
+    public string CookieHeader { get; set; } = "";
     public int Threads { get; set; } = 20;
     public Process? Process { get; set; }
     public string? LogPath { get; set; }
@@ -23,6 +25,7 @@ internal sealed class DownloadItem
     public DateTime StartedAt { get; set; }
     public long LastBytes { get; set; }
     public long TotalBytes { get; set; }
+    public long CompletedBytes { get; set; }
     public DateTime LastSampleAt { get; set; }
     public string CurrentSpeed { get; set; } = "N/A";
     public double SmoothedSpeedMbps { get; set; }
