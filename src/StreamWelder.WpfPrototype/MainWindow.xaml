@@ -11,13 +11,9 @@
         <Border Grid.Column="0" Background="#171322" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,1,0">
             <DockPanel Margin="16,22,16,18">
                 <StackPanel DockPanel.Dock="Top">
-                    <StackPanel Orientation="Horizontal" Margin="8,0,0,30">
-                        <Image Source="Assets/StreamWelder_logo.png" Width="38" Height="38" Stretch="Uniform"/>
-                        <StackPanel Margin="11,1,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="StreamWelder" FontSize="17" FontWeight="SemiBold"/>
-                            <TextBlock Text="DOWNLOAD MANAGER" FontSize="9" Foreground="{StaticResource MutedBrush}"/>
-                        </StackPanel>
-                    </StackPanel>
+                    <Border Margin="0,0,0,26" HorizontalAlignment="Center" Background="Transparent">
+                        <Image Source="/Assets/StreamWelder_logo.png" Width="150" Height="150" Stretch="Uniform"/>
+                    </Border>
                     <TextBlock Text="WORKSPACE" Foreground="{StaticResource MutedBrush}" FontSize="10" FontWeight="SemiBold" Margin="12,0,0,9"/>
                     <Button x:Name="OverviewNav" Style="{StaticResource NavButton}" Background="#302143" Foreground="{StaticResource AccentLightBrush}" Content="▦    Overview" Click="OverviewNav_Click"/>
                     <Button x:Name="DownloadsNav" Style="{StaticResource NavButton}" Content="⇩    Downloads" Click="DownloadsNav_Click"/>
@@ -84,11 +80,16 @@
                             <Style TargetType="{x:Type ListViewItem}">
                                 <Setter Property="Padding" Value="10,11"/>
                                 <Setter Property="Margin" Value="0"/>
-                                <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}"/>
-                                <Setter Property="BorderThickness" Value="0,0,0,1"/>
                                 <Setter Property="Background" Value="Transparent"/>
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type ListViewItem}"><Border x:Name="ItemBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}"><GridViewRowPresenter Content="{TemplateBinding Content}" Columns="{Binding View.Columns, RelativeSource={RelativeSource AncestorType=ListView}}"/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="#38264F"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="#292239"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter Property="Background" Value="#38264F"/>
+                                    </Trigger>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#292239"/>
+                                    </Trigger>
+                                </Style.Triggers>
                             </Style>
                         </ListView.Resources>
                         <ListView.View><GridView>
