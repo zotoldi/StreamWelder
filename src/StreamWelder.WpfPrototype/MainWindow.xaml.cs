@@ -2,20 +2,54 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
+using CoreDownloadItem = StreamWelder.DownloadItem;
+using StreamWelder;
 
 namespace StreamWelder.WpfPrototype;
 
 public partial class MainWindow : Window
 {
-    public ObservableCollection<DownloadItem> Downloads { get; } = new();
+    private readonly ObservableCollection<DownloadRowViewModel> _downloads = new();
+    private readonly Dictionary<CoreDownloadItem, DownloadRowViewModel> _rows = new();
+    private readonly DownloadService _service;
+    private readonly DispatcherTimer _refreshTimer;
+    private readonly string _saveDirectory;
+
+    public ObservableCollection<DownloadRowViewModel> Downloads => _downloads;
 
     public MainWindow()
     {
         InitializeComponent();
         DataContext = this;
-        Downloads.Add(new DownloadItem("sample_episode_01.mkv", "M3U8", 68, "1.42 / 2.08 GB", "5.26 MB/s", "Downloading"));
-        Downloads.Add(new DownloadItem("documentary_part_02.mp4", "MP4", 34, "740 / 2.18 GB", "3.16 MB/s", "Downloading"));
-        Downloads.Add(new DownloadItem("clip_export_1080p.webm", "WEBM", 12, "186 / 1.55 GB", "—", "Queued"));
+
+        var appDirectory = AppContext.BaseDirectory;
+        _saveDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "StreamWelder");
+        Directory.CreateDirectory(_saveDirectory);
+        _service = new DownloadService(appDirectory, _saveDirectory, parallelLimit: 3);
+
+        _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _refreshTimer.Tick += (_, _) =>
+        {
+            try
+            {
+                _service.Tick();
+                RefreshDownloads();
+            }
+            catch (Exception ex)
+            {
+                _refreshTimer.Stop();
+                MessageBox.Show(this, ex.Message, "Download service error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        };
+        _refreshTimer.Start();
+        Closed += (_, _) =>
+        {
+            _refreshTimer.Stop();
+            _service.Dispose();
+        };
         UpdateQueueSummary();
     }
 
@@ -47,19 +81,77 @@ public partial class MainWindow : Window
     private void AddUrl_Click(object sender, RoutedEventArgs e)
     {
         var url = UrlBox.Text.Trim();
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            MessageBox.Show("Please enter a valid HTTP or HTTPS URL.", "Invalid URL", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, "Please enter a valid HTTP or HTTPS URL.", "Invalid URL",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        var fileName = Uri.UnescapeDataString(Path.GetFileName(uri.LocalPath));
-        if (string.IsNullOrWhiteSpace(fileName)) fileName = uri.Host + " download";
-        var extension = Path.GetExtension(fileName).TrimStart('.').ToUpperInvariant();
-        var type = extension is "MP4" or "WEBM" ? extension : "M3U8";
-        Downloads.Add(new DownloadItem(fileName, type, 0, "—", "—", "Queued"));
-        UrlBox.Clear();
-        UpdateQueueSummary();
+        var isVideaWebm = uri.Host.EndsWith(".videa.hu", StringComparison.OrdinalIgnoreCase) &&
+                          uri.AbsolutePath.StartsWith("/static/", StringComparison.OrdinalIgnoreCase);
+        var extension = Path.GetExtension(uri.AbsolutePath);
+        var type = isVideaWebm ? "WEBM" : extension.ToLowerInvariant() switch
+        {
+            ".mp4" => "MP4",
+            ".webm" => "WEBM",
+            ".m3u8" => "M3U8",
+            _ => ""
+        };
+        if (string.IsNullOrEmpty(type))
+        {
+            MessageBox.Show(this, "Supported formats: M3U8, MP4 and WEBM.", "Unsupported URL",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var leaf = Uri.UnescapeDataString(Path.GetFileName(uri.AbsolutePath));
+        var name = Path.GetFileNameWithoutExtension(leaf);
+        if (string.IsNullOrWhiteSpace(name) ||
+            name.Equals("index", StringComparison.OrdinalIgnoreCase) ||
+            name.Equals("master", StringComparison.OrdinalIgnoreCase) ||
+            name.Equals("playlist", StringComparison.OrdinalIgnoreCase))
+            name = $"{type.ToLowerInvariant()}_{DateTime.Now:yyyyMMdd_HHmmss_fff}";
+        name = DownloadEngine.SafeName(name, "streamwelder_download");
+
+        var item = new CoreDownloadItem
+        {
+            Url = url,
+            Name = name,
+            Type = type,
+            Threads = 20
+        };
+        try
+        {
+            _service.Enqueue(item);
+            UrlBox.Clear();
+            RefreshDownloads();
+            if (!_service.IsRunning) _service.Start();
+            RefreshDownloads();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Could not add download",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void StartQueue_Click(object sender, RoutedEventArgs e)
+    {
+        _service.Start();
+        RefreshDownloads();
+    }
+
+    private void CancelSelected_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = DownloadsList.SelectedItems.Cast<DownloadRowViewModel>().ToArray();
+        foreach (var row in selected)
+        {
+            if (row.Item.State is "Queued" or "Downloading")
+                _service.Cancel(row.Item);
+        }
+        RefreshDownloads();
     }
 
     private void SelectAll_Click(object sender, RoutedEventArgs e) => DownloadsList.SelectAll();
@@ -67,9 +159,20 @@ public partial class MainWindow : Window
 
     private void RemoveSelected_Click(object sender, RoutedEventArgs e)
     {
-        var selected = DownloadsList.SelectedItems.Cast<DownloadItem>().ToList();
-        foreach (var item in selected) Downloads.Remove(item);
-        UpdateQueueSummary();
+        var selected = DownloadsList.SelectedItems.Cast<DownloadRowViewModel>().ToArray();
+        foreach (var row in selected)
+        {
+            if (row.Item.State == "Downloading")
+            {
+                MessageBox.Show(this, "Cancel active downloads before removing them.", "Task is active",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                continue;
+            }
+            _service.Remove(row.Item);
+            _rows.Remove(row.Item);
+            _downloads.Remove(row);
+        }
+        RefreshDownloads();
     }
 
     private void MoveUp_Click(object sender, RoutedEventArgs e) => MoveSelected(-1);
@@ -77,20 +180,26 @@ public partial class MainWindow : Window
 
     private void MoveSelected(int direction)
     {
-        var selected = DownloadsList.SelectedItems.Cast<DownloadItem>().ToHashSet();
+        var selected = DownloadsList.SelectedItems.Cast<DownloadRowViewModel>()
+            .Select(x => x.Item).ToHashSet();
         if (selected.Count == 0) return;
-        var indices = Enumerable.Range(0, Downloads.Count).Where(i => selected.Contains(Downloads[i])).ToList();
+
+        var ordered = _service.Queued.ToArray();
         if (direction < 0)
         {
-            foreach (var i in indices)
-                if (i > 0 && !selected.Contains(Downloads[i - 1])) Downloads.Move(i, i - 1);
+            for (var i = 1; i < ordered.Length; i++)
+                if (selected.Contains(ordered[i]) && !selected.Contains(ordered[i - 1]))
+                    _service.Move(ordered[i], -1);
         }
         else
         {
-            foreach (var i in indices.AsEnumerable().Reverse())
-                if (i < Downloads.Count - 1 && !selected.Contains(Downloads[i + 1])) Downloads.Move(i, i + 1);
+            for (var i = ordered.Length - 2; i >= 0; i--)
+                if (selected.Contains(ordered[i]) && !selected.Contains(ordered[i + 1]))
+                    _service.Move(ordered[i], 1);
         }
-        foreach (var item in selected) DownloadsList.SelectedItems.Add(item);
+        RefreshDownloads();
+        foreach (var row in _downloads.Where(x => selected.Contains(x.Item)))
+            DownloadsList.SelectedItems.Add(row);
     }
 
     private void DownloadsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -100,29 +209,39 @@ public partial class MainWindow : Window
             : $"{DownloadsList.SelectedItems.Count} selected";
     }
 
+    private void RefreshDownloads()
+    {
+        var desired = _service.All.ToArray();
+        var desiredSet = desired.ToHashSet();
+
+        foreach (var stale in _downloads.Where(row => !desiredSet.Contains(row.Item)).ToArray())
+        {
+            _downloads.Remove(stale);
+            _rows.Remove(stale.Item);
+        }
+
+        for (var i = 0; i < desired.Length; i++)
+        {
+            var item = desired[i];
+            if (!_rows.TryGetValue(item, out var row))
+            {
+                row = new DownloadRowViewModel(item);
+                _rows[item] = row;
+                _downloads.Insert(Math.Min(i, _downloads.Count), row);
+            }
+            else
+            {
+                var currentIndex = _downloads.IndexOf(row);
+                if (currentIndex != i) _downloads.Move(currentIndex, Math.Min(i, _downloads.Count - 1));
+                row.Refresh();
+            }
+        }
+
+        UpdateQueueSummary();
+    }
+
     private void UpdateQueueSummary()
     {
-        var active = Downloads.Count(x => x.Status == "Downloading");
-        QueueSummary.Text = $"{Downloads.Count} tasks  ·  {active} active";
-    }
-}
-
-public sealed class DownloadItem
-{
-    public string Name { get; }
-    public string Type { get; }
-    public double Progress { get; }
-    public string Size { get; }
-    public string Speed { get; }
-    public string Status { get; }
-
-    public DownloadItem(string name, string type, double progress, string size, string speed, string status)
-    {
-        Name = name;
-        Type = type;
-        Progress = progress;
-        Size = size;
-        Speed = speed;
-        Status = status;
+        QueueSummary.Text = $"{_service.Queued.Count + _service.Active.Count + _service.Finished.Count} tasks  ·  {_service.Active.Count} active";
     }
 }
