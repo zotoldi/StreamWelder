@@ -50,6 +50,11 @@ public static class DownloadEngine
                 startInfo.ArgumentList.Add("--header");
                 startInfo.ArgumentList.Add("Origin: " + item.Origin);
             }
+            else if (item.Type == "WEBM" && item.Referer.Contains("videa.hu", StringComparison.OrdinalIgnoreCase))
+            {
+                startInfo.ArgumentList.Add("--header");
+                startInfo.ArgumentList.Add("Origin: https://videa.hu");
+            }
             if (!string.IsNullOrWhiteSpace(item.CookieHeader) &&
                 !item.CookieHeader.Contains('\r') && !item.CookieHeader.Contains('\n'))
             {
