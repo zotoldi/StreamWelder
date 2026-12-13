@@ -50,7 +50,9 @@ jobs:
       - name: Publish Windows x64 application
         shell: pwsh
         run: |
-          dotnet publish "src/StreamWelder.App/StreamWelder.App.csproj" -c Release -r win-x64 --self-contained true -o "dist/StreamWelder-1.2.0-Windows-x64"
+          $package = "dist/StreamWelder-1.2.0-Windows-x64"
+          dotnet publish "src/StreamWelder.App/StreamWelder.App.csproj" -c Release -r win-x64 --self-contained true -o $package
+          dotnet publish "src/StreamWelder.NativeHost/StreamWelder.NativeHost.csproj" -c Release -r win-x64 --self-contained true -o $package
 
       - name: Assemble release package
         shell: pwsh
@@ -64,7 +66,8 @@ jobs:
             "StreamWelder_Watcher.user.js",
             "StreamWelder.ico",
             "StreamWelder_logo.png",
-            "N_m3u8DL-RE.exe"
+            "N_m3u8DL-RE.exe",
+            "tools/install-native-host.ps1"
           )
           foreach ($file in $support) {
             if (-not (Test-Path $file)) { throw "Required package file is missing: $file" }
@@ -87,11 +90,23 @@ jobs:
 
           Compress-Archive -Path "$package/*" -DestinationPath "dist/StreamWelder-1.2.0-Windows-x64.zip" -Force
 
+          New-Item -ItemType Directory -Force -Path "dist/Chrome-Web-Store" | Out-Null
+          Copy-Item "browser-extension/*" "dist/Chrome-Web-Store" -Recurse
+          Compress-Archive -Path "dist/Chrome-Web-Store/*" -DestinationPath "dist/StreamWelder-Chrome-Web-Store.zip" -Force
+
       - name: Upload release package
         uses: actions/upload-artifact@v6
         with:
           name: StreamWelder-1.2.0-Windows-x64
           path: dist/StreamWelder-1.2.0-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Chrome Web Store package
+        uses: actions/upload-artifact@v6
+        with:
+          name: StreamWelder-Chrome-Web-Store
+          path: dist/StreamWelder-Chrome-Web-Store.zip
           if-no-files-found: error
           retention-days: 30
 
