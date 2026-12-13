@@ -15,6 +15,7 @@ public sealed class DownloadItem
     public string Referer { get; set; } = "";
     public string Origin { get; set; } = "";
     public string UserAgent { get; set; } = "";
+    public string CookieHeader { get; set; } = "";
     public int Threads { get; set; } = 20;
     public Process? Process { get; set; }
     public string? LogPath { get; set; }
