@@ -70,7 +70,7 @@
                         <Button Content="Clear selection" Padding="11,7" Margin="7,0,0,0" Click="ClearSelection_Click"/>
                         <Button Content="Move up" Padding="11,7" Margin="7,0,0,0" Click="MoveUp_Click"/>
                         <Button Content="Move down" Padding="11,7" Margin="7,0,0,0" Click="MoveDown_Click"/>
-                        <Button Content="Remove selected" Padding="11,7" Margin="7,0,0,0" Click="RemoveSelected_Click"/>
+                        <Button Content="Start queue" Padding="11,7" Margin="7,0,0,0" Background="{StaticResource AccentBrush}" BorderBrush="{StaticResource AccentBrush}" Click="StartQueue_Click"/><Button Content="Cancel selected" Padding="11,7" Margin="7,0,0,0" Click="CancelSelected_Click"/><Button Content="Remove selected" Padding="11,7" Margin="7,0,0,0" Click="RemoveSelected_Click"/>
                     </StackPanel>
                     <TextBlock x:Name="SelectionSummary" Text="No tasks selected" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                 </Grid>
@@ -102,7 +102,7 @@
                         </GridView></ListView.View>
                     </ListView>
                 </Border>
-                <Grid Grid.Row="4" Margin="2,12,2,0"><TextBlock Text="Tip: use Ctrl-click or Shift-click to select multiple tasks." Foreground="{StaticResource MutedBrush}" FontSize="11"/><TextBlock Text="Prototype data only — downloads are not connected yet." Foreground="{StaticResource MutedBrush}" FontSize="11" HorizontalAlignment="Right"/></Grid>
+                <Grid Grid.Row="4" Margin="2,12,2,0"><TextBlock Text="Tip: use Ctrl-click or Shift-click to select multiple tasks." Foreground="{StaticResource MutedBrush}" FontSize="11"/><TextBlock Text="Live queue · Output: Videos\\StreamWelder" Foreground="{StaticResource MutedBrush}" FontSize="11" HorizontalAlignment="Right"/></Grid>
             </Grid>
         </Grid>
     </Grid>
