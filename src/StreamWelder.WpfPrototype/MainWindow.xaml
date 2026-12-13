@@ -106,7 +106,7 @@
                             <GridViewColumn Header="SPEED" Width="95" DisplayMemberBinding="{Binding Speed}"/>
                             <GridViewColumn Header="STATUS" Width="95"><GridViewColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Status}" VerticalAlignment="Center" FontSize="11">
                                     <TextBlock.ToolTip>
-                                        <ToolTip Background="#252035" Foreground="#F4F0FA" BorderBrush="#6B4A8C" BorderThickness="1" Padding="12" MaxWidth="560" Placement="Mouse">
+                                        <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" Background="#252035" Foreground="#F4F0FA" BorderBrush="#6B4A8C" BorderThickness="1" Padding="12" MaxWidth="560" Placement="Mouse">
                                             <TextBlock Text="{Binding Details}" Foreground="#F4F0FA" TextWrapping="Wrap" MaxWidth="530" FontSize="12"/>
                                         </ToolTip>
                                     </TextBlock.ToolTip>
