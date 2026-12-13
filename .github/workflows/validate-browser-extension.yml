@@ -5,10 +5,13 @@ on:
     paths:
       - "browser-extension/**"
       - "src/StreamWelder.App/**"
+      - "src/StreamWelder.NativeHost/**"
+      - "tools/install-native-host.ps1"
       - ".github/workflows/validate-browser-extension.yml"
   push:
     branches:
       - "feature/browser-extension-mv3"
+      - "feature/native-messaging-1.4"
     paths:
       - "browser-extension/**"
       - "src/StreamWelder.App/**"
