@@ -16,6 +16,9 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../StreamWelder.Core/StreamWelder.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <Resource Include="../../StreamWelder_logo.png" Link="Assets/StreamWelder_logo.png" />
     <Content Include="../../StreamWelder.ico" Link="Assets/StreamWelder.ico" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../../StreamWelder.ico')" />
   </ItemGroup>
