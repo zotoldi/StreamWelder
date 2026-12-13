@@ -42,7 +42,10 @@ public sealed class DownloadRowViewModel : INotifyPropertyChanged
     private static string ParseSize(string value)
     {
         var parts = value.Split('|');
-        return parts.Length > 1 ? parts[1].Trim() : parts[0].Trim();
+        if (parts.Length == 0) return value;
+        return parts[0].Contains('%') && parts.Length > 1
+            ? parts[1].Trim()
+            : parts[0].Trim();
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
