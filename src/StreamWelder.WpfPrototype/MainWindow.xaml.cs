@@ -18,6 +18,9 @@ public partial class MainWindow : Window
     private readonly BrowserBridgeService _browserBridge;
     private readonly DispatcherTimer _refreshTimer;
     private readonly string _saveDirectory;
+    private readonly string _settingsPath;
+    private bool _autoStartBrowserDownloads = true;
+    private bool _autoStartManualDownloads;
     private string? _sortColumn;
     private bool _sortAscending = true;
 
@@ -27,11 +30,15 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = this;
+        AutoStartBrowserCheck.IsChecked = _autoStartBrowserDownloads;
+        AutoStartManualCheck.IsChecked = _autoStartManualDownloads;
 
         var appDirectory = AppContext.BaseDirectory;
         _saveDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "StreamWelder");
         Directory.CreateDirectory(_saveDirectory);
+        _settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "StreamWelder", "settings.json");
+        LoadSettings();
         _service = new DownloadService(appDirectory, _saveDirectory, parallelLimit: 3);
         try
         {
@@ -74,6 +81,9 @@ public partial class MainWindow : Window
     {
         OverviewPage.Visibility = Visibility.Visible;
         DownloadsPage.Visibility = Visibility.Collapsed;
+        SettingsPage.Visibility = Visibility.Collapsed;
+        SettingsNav.Background = System.Windows.Media.Brushes.Transparent;
+        SettingsNav.Foreground = (System.Windows.Media.Brush)FindResource("TextBrush");
         OverviewNav.Background = (System.Windows.Media.Brush)FindResource("PanelAltBrush");
         OverviewNav.Foreground = (System.Windows.Media.Brush)FindResource("AccentLightBrush");
         DownloadsNav.Background = System.Windows.Media.Brushes.Transparent;
@@ -84,10 +94,78 @@ public partial class MainWindow : Window
     {
         OverviewPage.Visibility = Visibility.Collapsed;
         DownloadsPage.Visibility = Visibility.Visible;
+        SettingsPage.Visibility = Visibility.Collapsed;
+        SettingsNav.Background = System.Windows.Media.Brushes.Transparent;
+        SettingsNav.Foreground = (System.Windows.Media.Brush)FindResource("TextBrush");
         DownloadsNav.Background = (System.Windows.Media.Brush)FindResource("PanelAltBrush");
         DownloadsNav.Foreground = (System.Windows.Media.Brush)FindResource("AccentLightBrush");
         OverviewNav.Background = System.Windows.Media.Brushes.Transparent;
         OverviewNav.Foreground = (System.Windows.Media.Brush)FindResource("TextBrush");
+    }
+
+    private void SettingsNav_Click(object sender, RoutedEventArgs e)
+    {
+        OverviewPage.Visibility = Visibility.Collapsed;
+        DownloadsPage.Visibility = Visibility.Collapsed;
+        SettingsPage.Visibility = Visibility.Visible;
+        OverviewNav.Background = System.Windows.Media.Brushes.Transparent;
+        OverviewNav.Foreground = (System.Windows.Media.Brush)FindResource("TextBrush");
+        DownloadsNav.Background = System.Windows.Media.Brushes.Transparent;
+        DownloadsNav.Foreground = (System.Windows.Media.Brush)FindResource("TextBrush");
+        SettingsNav.Background = (System.Windows.Media.Brush)FindResource("PanelAltBrush");
+        SettingsNav.Foreground = (System.Windows.Media.Brush)FindResource("AccentLightBrush");
+    }
+
+    private void LoadSettings()
+    {
+        try
+        {
+            if (!File.Exists(_settingsPath)) return;
+            using var document = JsonDocument.Parse(File.ReadAllText(_settingsPath));
+            var root = document.RootElement;
+            if (root.TryGetProperty("autoStartBrowserDownloads", out var browser) &&
+                browser.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                _autoStartBrowserDownloads = browser.GetBoolean();
+            if (root.TryGetProperty("autoStartManualDownloads", out var manual) &&
+                manual.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                _autoStartManualDownloads = manual.GetBoolean();
+        }
+        catch
+        {
+            // Keep safe defaults if the settings file is missing or malformed.
+        }
+    }
+
+    private void SaveSettings()
+    {
+        try
+        {
+            var directory = Path.GetDirectoryName(_settingsPath)!;
+            Directory.CreateDirectory(directory);
+            var json = JsonSerializer.Serialize(new
+            {
+                autoStartBrowserDownloads = _autoStartBrowserDownloads,
+                autoStartManualDownloads = _autoStartManualDownloads
+            }, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(_settingsPath, json);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Could not save settings: {ex.Message}", "Settings",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void AutoStartBrowser_Checked(object sender, RoutedEventArgs e)
+    {
+        _autoStartBrowserDownloads = AutoStartBrowserCheck.IsChecked == true;
+        SaveSettings();
+    }
+
+    private void AutoStartManual_Checked(object sender, RoutedEventArgs e)
+    {
+        _autoStartManualDownloads = AutoStartManualCheck.IsChecked == true;
+        SaveSettings();
     }
 
     private void PasteUrl_Click(object sender, RoutedEventArgs e)
@@ -144,7 +222,7 @@ public partial class MainWindow : Window
         {
             _service.Enqueue(item);
             UrlBox.Clear();
-            RefreshDownloads();
+            if (_autoStartManualDownloads) _service.Start();
             RefreshDownloads();
         }
         catch (Exception ex)
@@ -204,6 +282,7 @@ public partial class MainWindow : Window
             };
 
             _service.Enqueue(item);
+            if (_autoStartBrowserDownloads) _service.Start();
             RefreshDownloads();
             DownloadsNav_Click(this, new RoutedEventArgs());
         }
